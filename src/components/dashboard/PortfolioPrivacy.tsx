@@ -6,6 +6,7 @@ import { usePortfolioContext } from '@/components/app/PortfolioProvider';
 import { checkedLabel, privacyChainOf, privacyKey, recheckPrivacy, scoringContext, usePrivacyFactsMany } from '@/hooks/usePrivacyFacts';
 import { privacyScore, PrivacyScore } from '@/utils/privacyScore';
 import { PRIVACY_TONE } from '@/components/wallet/PrivacyBadge';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 const RING: Record<PrivacyScore['band'], string> = { exposed: 'var(--color-down)', partial: 'var(--color-warn-solid)', private: 'var(--color-up)' };
 const share = (w: number) => (w > 0 && w < 0.01 ? '<1%' : `${Math.round(w * 100)}%`);
@@ -76,7 +77,7 @@ export function PortfolioPrivacy() {
       </div>
 
       {summary.score === null || !band ? (
-        <p className="mt-3 text-[15px] text-muted">Looking at what your wallets reveal…</p>
+        <LanternLoader size={40} label="Looking at what your wallets reveal…" className="py-4" />
       ) : (
         <>
           <div className="mt-3 flex items-center gap-4">

@@ -3,6 +3,7 @@
 import { usePortfolioContext } from '@/components/app/PortfolioProvider';
 import { NoWallets, PageHeader } from '@/components/app/AppShell';
 import { CollectiblesGallery } from '@/components/portfolio/CollectiblesGallery';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 export default function CollectiblesPage() {
   const { wallets, assets, featuredArt, isLoading } = usePortfolioContext();
@@ -19,7 +20,7 @@ export default function CollectiblesPage() {
           featuredCustomized={featuredArt.customized}
         />
       ) : (
-        <p className="text-muted">{isLoading ? 'Loading…' : 'No NFTs or Ordinals in these wallets.'}</p>
+        isLoading ? <LanternLoader size={72} label="Hanging your collection…" className="min-h-[40vh]" /> : <p className="text-muted">No NFTs or Ordinals in these wallets.</p>
       )}
     </>
   );

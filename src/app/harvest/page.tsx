@@ -8,6 +8,7 @@ import { chainLabel } from '@/config/chainDisplay';
 import { formatUSD } from '@/utils/prices';
 import { HarvestEvent, harvestEvents, harvestPeriods, harvestTotals } from '@/utils/harvest';
 import { buildIcs, CalendarEvent, downloadFile } from '@/utils/ics';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const fmtAmount = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n.toLocaleString('en-US', { maximumFractionDigits: n >= 100 ? 0 : 2 }));
@@ -61,7 +62,7 @@ export default function HarvestPage() {
         <NoWallets what="what's coming to you" />
       ) : events.length === 0 ? (
         <section className="rounded-3xl border border-line p-8 text-center">
-          <p className="text-lg font-bold text-ink">{isLoading ? 'Reading your stakes…' : 'Nothing with a date on it yet'}</p>
+          {isLoading ? <LanternLoader size={72} label="Reading your stakes…" /> : <p className="text-lg font-bold text-ink">Nothing with a date on it yet</p>}
           {!isLoading && (
             <p className="mx-auto mt-2 max-w-xl text-muted">
               Harvest lists HEX stakes, HDRN you can mint, Icosa stakes and Maximus pool cycles. Try the{' '}

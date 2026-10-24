@@ -13,6 +13,7 @@ import { artByFloor } from '@/hooks/useFeaturedArt';
 import { Artwork, PaintingFrame } from '@/components/overview/PaintingFrame';
 import { TokenLogo } from '@/components/ui/TokenLogo';
 import { PortfolioPrivacy } from './PortfolioPrivacy';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 interface DashboardProps {
   assets: Asset[];
@@ -194,7 +195,7 @@ function ValueChart({ points, color, loading, hover, onHover }: {
   if (!geometry) {
     return (
       <div className="mt-6 flex h-[280px] items-center justify-center rounded-2xl bg-soft text-sm text-muted">
-        {loading ? 'Loading price history…' : 'No price history for these holdings yet'}
+        {loading ? <LanternLoader size={44} label="Loading price history…" /> : 'No price history for these holdings yet'}
       </div>
     );
   }

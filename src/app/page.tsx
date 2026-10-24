@@ -6,6 +6,7 @@ import { Dashboard } from '@/components/dashboard/Dashboard';
 import { LanternMark } from '@/components/app/AppShell';
 import { AddWalletForm } from '@/components/wallet/AddWalletForm';
 import { SyncJoinForm } from '@/components/wallet/SyncPanel';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 const TEST_WALLETS = [
   { address: process.env.NEXT_PUBLIC_TEST_ETH_WALLET, name: 'Test EVM Wallet' },
@@ -54,6 +55,11 @@ export default function DashboardPage() {
         </p>
       </section>
     );
+  }
+
+  // First load: nothing to show yet, so the lantern lights up while balances arrive
+  if (isLoading && assets.length === 0) {
+    return <LanternLoader size={96} label="Lighting up your portfolio…" className="min-h-[55vh]" />;
   }
 
   return (

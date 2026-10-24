@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { formatUSD } from '@/utils/prices';
 import { TokenLogo } from './TokenLogo';
 import { logoUrl } from '@/utils/logos';
+import { LanternMark } from '@/components/app/LanternMark';
 
 // HTML, SVG, text and JSON inscriptions can't render in <img>; show them in a sandboxed frame
 function rendersInFrame(asset: Asset): boolean {
@@ -94,7 +95,7 @@ export function NFTCard({ asset, variant = 'default', featured, onFeaturedChange
           <>
             {imageLoading && (
               <div className="absolute inset-0 flex items-center justify-center z-10 bg-soft">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-info-solid"></div>
+                <LanternMark size={28} burning className="lantern-halo" />
               </div>
             )}
             <iframe
@@ -111,7 +112,7 @@ export function NFTCard({ asset, variant = 'default', featured, onFeaturedChange
           <>
             {imageLoading && (
               <div className="absolute inset-0 flex items-center justify-center z-10 bg-soft">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-info-solid"></div>
+                <LanternMark size={28} burning className="lantern-halo" />
               </div>
             )}
             <img

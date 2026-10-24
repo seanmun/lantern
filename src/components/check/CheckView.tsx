@@ -14,6 +14,7 @@ import { groupHoldings } from '@/utils/holdings';
 import { TokenLogo } from '@/components/ui/TokenLogo';
 import { Flame } from '@/components/ui/Flame';
 import { usePortfolioContext } from '@/components/app/PortfolioProvider';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 const EXPLORERS: Record<string, { tx: (h: string) => string; address: (a: string) => string }> = {
   pulsechain: { tx: (h) => `https://otter.pulsechain.com/tx/${h}`, address: (a) => `https://otter.pulsechain.com/address/${a}` },
@@ -103,8 +104,7 @@ export function CheckView() {
         <div className="relative overflow-hidden rounded-3xl bg-soft p-8 text-center text-muted" role="status">
           {/* The lantern's light sweeping over the chains while we look */}
           <div aria-hidden="true" className="lantern-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-flame/25 to-transparent" />
-          <Flame state="lit" size={40} className="mx-auto mb-3" />
-          Looking across PulseChain, Ethereum, Base and more…
+          <LanternLoader size={56} label="Looking across PulseChain, Ethereum, Base and more…" className="relative" />
         </div>
       )}
       {!state.loading && state.result && state.q === q && <Result result={state.result} />}
@@ -320,7 +320,11 @@ function PrivacyPanel({ address, chains, valueUSD, nftCount, ready, otherWallets
         </div>
         <p className="mt-1 text-[15px] text-muted">How easily a stranger could work out who owns this wallet and what else they own, from public data alone.</p>
       </div>
-      {!result && <div className="rounded-2xl bg-soft p-5 text-center text-muted">{failed ? 'Couldn’t read this wallet’s public history right now. Try again in a minute.' : 'Looking at what this wallet reveals…'}</div>}
+      {!result && (
+        <div className="rounded-2xl bg-soft p-5 text-center text-muted">
+          {failed ? 'Couldn’t read this wallet’s public history right now. Try again in a minute.' : <LanternLoader size={44} label="Looking at what this wallet reveals…" />}
+        </div>
+      )}
       {result && band && (
         <>
           <div className="flex flex-wrap items-center gap-5">

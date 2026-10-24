@@ -5,6 +5,7 @@ import { Wallet } from '@/types';
 import { shortAddress } from '@/utils/address';
 import { formatUSD } from '@/utils/prices';
 import { PrivacyBadge } from './PrivacyBadge';
+import { LanternLoader } from '@/components/ui/LanternLoader';
 
 interface WalletListProps {
   wallets: Wallet[];
@@ -135,7 +136,7 @@ function WalletCard({ wallet, total, isLoading, nftCount, otherWallets, onRename
           <PrivacyBadge wallet={wallet} valueUSD={total} nftCount={nftCount} ready={!isLoading} otherWallets={otherWallets} />
         </span>
         <span className="text-lg font-bold text-ink">
-          {isLoading ? <span className="text-sm font-normal text-muted/70">Loading…</span> : formatUSD(total)}
+          {isLoading ? <LanternLoader inline size={18} label="Loading…" className="text-sm font-normal" /> : formatUSD(total)}
         </span>
       </div>
     </li>

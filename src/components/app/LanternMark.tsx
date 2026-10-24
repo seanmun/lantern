@@ -5,7 +5,7 @@ import { useId } from 'react';
  * redrawn from public/Lantern.png so it stays crisp from 16 px up and sits on
  * any background. The frame takes --color-mark (lighter in dark mode).
  */
-export function LanternMark({ size = 26, className }: { size?: number; className?: string }) {
+export function LanternMark({ size = 26, className, burning = false }: { size?: number; className?: string; burning?: boolean }) {
   const id = useId().replace(/:/g, '');
   const frame = 'var(--color-mark)';
   // Left half of the cage, mirrored for the right
@@ -22,7 +22,7 @@ export function LanternMark({ size = 26, className }: { size?: number; className
       {/* handle (its lower ends hide behind the cap) */}
       <rect x="445" y="145" width="364" height="290" rx="88" fill="none" stroke={frame} strokeWidth="34" />
       {/* glass: glow, then outline */}
-      <path d={`${glass}H772C799 920 809 880 811 820C814 700 784 600 739 530Z`} fill={`url(#glow-${id})`} />
+      <path d={`${glass}H772C799 920 809 880 811 820C814 700 784 600 739 530Z`} fill={`url(#glow-${id})`} className={burning ? 'lantern-glow' : undefined} />
       <path d={glass} fill="none" stroke={frame} strokeWidth="17" strokeLinecap="round" />
       <path d={glass} fill="none" stroke={frame} strokeWidth="17" strokeLinecap="round" transform="translate(1254 0) scale(-1 1)" />
       {/* cage */}
@@ -32,8 +32,8 @@ export function LanternMark({ size = 26, className }: { size?: number; className
       <rect x="562" y="312" width="128" height="62" rx="9" fill={frame} />
       <path d="M533 368H721Q729 368 733 375L770 440Q774 452 762 452H492Q480 452 484 440L521 375Q525 368 533 368Z" fill={frame} />
       <rect x="512" y="448" width="230" height="82" rx="8" fill={frame} />
-      {/* hexagon flame */}
-      <g>
+      {/* hexagon flame (flickers while loading: see .lantern-flame in globals.css) */}
+      <g className={burning ? 'lantern-flame' : undefined}>
         <path d="M628 620L525 765L627 700Z" fill="#FF4E58" />
         <path d="M628 620L627 700L730 765Z" fill="#F0308C" />
         <path d="M525 765L627 700L627 790Z" fill="#FF7A2E" />
