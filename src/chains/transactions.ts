@@ -6,6 +6,7 @@ import { PULSECHAIN_CONFIG } from './pulsechain';
 import { BASE_CONFIG } from './base';
 import { ROBINHOOD_CONFIG } from './robinhood';
 import { toCashAddr } from '@/utils/address';
+import { explorerFetch } from './explorer';
 
 /**
  * Unified transaction history, one page at a time per (chain, wallet).
@@ -78,7 +79,7 @@ const decode = <T>(c: string | null | undefined): T | null => {
 };
 
 async function getJSON<T>(url: string, init?: RequestInit, timeoutMs = 20_000): Promise<T> {
-  const response = await fetch(url, { ...init, headers: { Accept: 'application/json', ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(timeoutMs) });
+  const response = await explorerFetch(url, { ...init, headers: { Accept: 'application/json', ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`${new URL(url).host} ${response.status}`);
   return response.json();
 }

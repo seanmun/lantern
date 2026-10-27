@@ -1,5 +1,6 @@
 import 'server-only';
 import { Asset } from '@/types';
+import { explorerFetch } from './explorer';
 
 /**
  * Keyless Blockscout explorer APIs (v2) for NFT lists and token discovery.
@@ -36,7 +37,7 @@ export function looksLikeSpam(...labels: (string | null | undefined)[]): boolean
 }
 
 async function getJSON<T>(url: string, timeoutMs = TIMEOUT_MS): Promise<T> {
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+  const response = await explorerFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`${new URL(url).host} ${response.status}`);
   return response.json();
 }

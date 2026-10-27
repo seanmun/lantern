@@ -8,6 +8,7 @@ import { createProvider } from './evm';
 import { ETHEREUM_CONFIG } from './ethereum';
 import { PULSECHAIN_CONFIG } from './pulsechain';
 import { BASE_CONFIG } from './base';
+import { explorerFetch } from './explorer';
 
 /**
  * Public facts about how identifiable a wallet is, for the privacy score.
@@ -68,7 +69,7 @@ const GENERIC_TAGS = /^(token contract|stablecoin|erc-?20|contract|eoa|ens)$/i;
 
 async function getJSON<T>(url: string): Promise<T | null> {
   try {
-    const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Lantern/1.0' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await explorerFetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Lantern/1.0' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;

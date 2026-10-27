@@ -6,6 +6,7 @@ import { PULSECHAIN_CONFIG } from './pulsechain';
 import { ETHEREUM_CONFIG } from './ethereum';
 import { BLOCKSCOUT_HOSTS } from './blockscout';
 import { labelOf } from './check';
+import { explorerFetch } from './explorer';
 
 /**
  * Open token approvals for a wallet: permissions it granted contracts (or
@@ -53,7 +54,7 @@ interface RawLog { address: string; topics: string[]; data: string; blockNumber:
 
 async function getJSON<T>(url: string): Promise<T | null> {
   try {
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await explorerFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;

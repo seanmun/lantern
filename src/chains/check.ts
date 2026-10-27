@@ -13,6 +13,7 @@ import { checkToken } from './tokenRisk';
 import { HEDRON_ADDRESS, HSIM_ADDRESS } from './hedron';
 import { ICOSA_ADDRESS } from './icosa';
 import { checkSite, parseDomain } from './site';
+import { explorerFetch } from './explorer';
 
 /**
  * The public lookup behind /check: paste an address or a transaction hash.
@@ -82,7 +83,7 @@ const withTimeout = <T,>(p: Promise<T>, ms = TIMEOUT_MS) =>
 
 async function getJSON<T>(url: string): Promise<T | null> {
   try {
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await explorerFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;

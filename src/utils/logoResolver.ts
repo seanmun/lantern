@@ -6,6 +6,7 @@ import { BLOCKSCOUT_HOSTS } from '@/chains/blockscout';
 import { loadStockTokens } from '@/chains/robinhood';
 import { geckoJSON } from '@/utils/gecko';
 import { BRIDGED_MAXIMUS, MAXIMUS_POOLS } from '@/config/hex';
+import { explorerFetch } from '@/chains/explorer';
 
 /**
  * Token logo resolution, server-side so the browser never asks a third party
@@ -69,7 +70,7 @@ function remember(key: string, logo: Logo | null, ttlMs?: number) {
 }
 
 async function getJSON(url: string) {
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const response = await explorerFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`${new URL(url).host} ${response.status}`);
   return response.json();
 }

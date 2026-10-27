@@ -17,6 +17,8 @@ const TIMEOUT_MS = 8_000;
 const CACHE_MS = 60_000;
 const WPLS = '0xA1077a294dDE1B09bB078844df40758a5D0f9a27';
 const EXPLORER_API = 'https://api.scan.pulsechain.com/api/v2';
+// Lantern's fallback explorer (see chains/explorer.ts)
+const FALLBACK_EXPLORER_API = 'https://scan.pulsefusion.io/api/v2';
 const BEACON_API = 'https://rpc-pulsechain.g4mm4.io/beacon-api';
 
 async function timed<T>(fn: () => Promise<T>): Promise<{ value: T | null; ms: number; error: string | null }> {
@@ -63,12 +65,13 @@ async function rpcServices(group: string, chain: string, urls: string[]): Promis
 }
 
 async function build(): Promise<StatusReport> {
-  const [pls, eth, base, head, explorerBlock, explorerStats, dexWpls, otter, beaconSync, beaconFinality, dex, gecko, coingecko] = await Promise.all([
+  const [pls, eth, base, head, explorerBlock, fallbackBlock, explorerStats, dexWpls, otter, beaconSync, beaconFinality, dex, gecko, coingecko] = await Promise.all([
     rpcServices('PulseChain', 'pulsechain', rpcUrls(PULSECHAIN_CONFIG)),
     rpcServices('Ethereum', 'ethereum', rpcUrls(ETHEREUM_CONFIG)),
     rpcServices('Base', 'base', rpcUrls(BASE_CONFIG)),
     timed(() => createProvider(PULSECHAIN_CONFIG).getBlock('latest')),
     timed(() => getJSON<{ items: { height: number }[] }>(`${EXPLORER_API}/blocks?type=block`)),
+    timed(() => getJSON<{ items: { height: number }[] }>(`${FALLBACK_EXPLORER_API}/blocks?type=block`)),
     timed(() => getJSON<{ coin_price?: string | null }>(`${EXPLORER_API}/stats`)),
     timed(() => getJSON<{ priceUsd?: string; liquidity?: { usd?: number } }[]>(`https://api.dexscreener.com/tokens/v1/pulsechain/${WPLS}`)),
     timed(() => fetch('https://otter.pulsechain.com', { signal: AbortSignal.timeout(TIMEOUT_MS) }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); })),
@@ -92,6 +95,18 @@ async function build(): Promise<StatusReport> {
     state: indexed === null ? 'down' : (explorerLag ?? 0) > 200 ? 'down' : (explorerLag ?? 0) > 20 ? 'degraded' : 'up',
     detail: indexed === null ? explorerBlock.error ?? 'Not responding' : `indexed to ${fmtBlock(indexed)}${explorerLag && explorerLag > 0 ? ` · ${explorerLag.toLocaleString()} behind` : ''}`,
     latencyMs: explorerBlock.ms,
+  });
+
+  // The fallback explorer Lantern switches to when the official one fails
+  const fallbackIndexed = fallbackBlock.value?.items?.[0]?.height ?? null;
+  const fallbackLag = fallbackIndexed !== null && tip ? Math.max(0, tip - fallbackIndexed) : null;
+  services.push({
+    id: 'pulsechain-explorer-fallback',
+    group: 'PulseChain',
+    name: 'Explorer · scan.pulsefusion.io (fallback)',
+    state: fallbackIndexed === null ? 'down' : (fallbackLag ?? 0) > 200 ? 'down' : (fallbackLag ?? 0) > 20 ? 'degraded' : 'up',
+    detail: fallbackIndexed === null ? fallbackBlock.error ?? 'Not responding' : `indexed to ${fmtBlock(fallbackIndexed)}${fallbackLag && fallbackLag > 0 ? ` · ${fallbackLag.toLocaleString()} behind` : ''}`,
+    latencyMs: fallbackBlock.ms,
   });
 
   // Explorer price data vs the market (it has been frozen for months at a time)
