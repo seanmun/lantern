@@ -12,6 +12,7 @@ import { MaturityCalendar } from '@/components/hex/MaturityCalendar';
 import { ForkComparison } from '@/components/hex/ForkComparison';
 import { buildIcs, downloadFile } from '@/utils/ics';
 import { StakeHistory } from '@/components/hex/StakeHistory';
+import { HexGlance } from '@/components/hex/HexGlance';
 import { StakeAlerts } from '@/components/hex/StakeAlerts';
 import { StakeCard } from '@/components/hex/StakeCard';
 import { MaximusView } from '@/components/hex/MaximusView';
@@ -75,8 +76,6 @@ export function HexSummary({ assets, walletNames, hexStats, endedStakes, history
   const principal = stakes.reduce((sum, a) => sum + Number(a.balanceFormatted), 0);
   const interest = stakes.reduce((sum, a) => sum + a.stake.interestHex, 0);
   const projected = stakes.reduce((sum, a) => sum + a.stake.projectedInterestHex, 0);
-  const tShares = stakes.reduce((sum, a) => sum + a.stake.tShares, 0);
-  const stakeValue = stakes.reduce((sum, a) => sum + (a.valueUSD ?? 0), 0);
   const weightedApy = principal > 0 ? stakes.reduce((sum, a) => sum + a.stake.apy * Number(a.balanceFormatted), 0) / principal : 0;
   const nextEnd = stakes.find((a) => a.stake.status === 'active');
   const needsAction = stakes.filter((a) => a.stake.status === 'matured' || a.stake.status === 'late');
@@ -165,18 +164,19 @@ export function HexSummary({ assets, walletNames, hexStats, endedStakes, history
         <h2 className="text-2xl font-extrabold tracking-tight text-ink">HEX</h2>
       </div>
 
+      <HexGlance assets={assets} />
+
       <div className="mb-6">
         <HexNetworkStrip stats={hexStats} />
       </div>
 
       {stakes.length > 0 && (
         <>
-          <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            <HeroStat label="Staked value" value={formatUSD(stakeValue)} sub="principal + interest" emphasis />
+          <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
             <HeroStat label="Principal" value={`${formatHex(principal)} HEX`} />
             <HeroStat label="Interest earned" value={`${formatHex(interest)} HEX`} sub={interestUSD ? formatUSD(interestUSD) : undefined} />
             <HeroStat label="At maturity (est.)" value={`${formatHex(principal + projected)} HEX`} sub="at recent payout rate" />
-            <HeroStat label="T-Shares" value={tShares.toLocaleString('en-US', { maximumFractionDigits: 3 })} sub={`avg APY ${formatPct(weightedApy)}${hsiCount ? ` · ${hsiCount} HSI${hsiCount === 1 ? '' : 's'}` : ''}`} />
+            <HeroStat label="Average APY" value={formatPct(weightedApy)} sub={`${stakes.length} stake${stakes.length === 1 ? '' : 's'}${hsiCount ? ` · ${hsiCount} HSI${hsiCount === 1 ? '' : 's'}` : ''}`} />
             <HeroStat
               label="Next maturity"
               value={nextEnd ? `${nextEnd.stake.daysRemaining.toLocaleString()} days` : '—'}
