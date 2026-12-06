@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { BtcBand, ClaimersSummary, ClaimersView, WealthKey } from '@/types/claimers';
 
 /**
@@ -76,6 +76,103 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 
 const Swatch = ({ color }: { color: string }) => <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
 
+interface FlowLink { from: string; to: string; value: number; of: number; color: string; sy: number; ty: number; x0: number; x1: number }
+
+/**
+ * Claimed addresses, split by whether they still hold bitcoin, then by whether
+ * the wallet that claimed for them still holds HEX. Band height is the number
+ * of addresses.
+ */
+function ClaimFlow({ flow }: { flow: ClaimersView['flow'] }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(880);
+  const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const withBtc = flow.withBtcHex + flow.withBtcNoHex;
+  const emptied = flow.emptiedHex + flow.emptiedNoHex;
+  const hex = flow.withBtcHex + flow.emptiedHex;
+  const noHex = flow.withBtcNoHex + flow.emptiedNoHex;
+  const total = withBtc + emptied;
+  if (total === 0) return null;
+
+  const H = 300, GAP = 18, NODE = 12, LEFT = 128, RIGHT = 196, TOP = 6;
+  const k = (H - GAP) / total;
+  const x = [LEFT, LEFT + (width - LEFT - RIGHT - NODE) / 2, width - RIGHT - NODE];
+  const yBtc = 0, yEmptied = withBtc * k + GAP, yHex = 0, yNoHex = hex * k + GAP, ySource = GAP / 2;
+  const nodes = [
+    { label: 'Claimed addresses', value: total, x: x[0], y: ySource, color: 'var(--color-muted)' },
+    { label: 'Still hold bitcoin', value: withBtc, x: x[1], y: yBtc, color: STILL_COLOR },
+    { label: 'Emptied', value: emptied, x: x[1], y: yEmptied, color: MOVED_COLOR },
+    { label: 'Claim wallet holds HEX', value: hex, x: x[2], y: yHex, color: HEX_COLOR },
+    { label: 'Claim wallet holds no HEX', value: noHex, x: x[2], y: yNoHex, color: MOVED_COLOR },
+  ];
+  const links: FlowLink[] = [
+    { from: 'Claimed addresses', to: 'Still hold bitcoin', value: withBtc, of: total, color: STILL_COLOR, sy: ySource, ty: yBtc, x0: x[0], x1: x[1] },
+    { from: 'Claimed addresses', to: 'Emptied', value: emptied, of: total, color: MOVED_COLOR, sy: ySource + withBtc * k, ty: yEmptied, x0: x[0], x1: x[1] },
+    { from: 'Still hold bitcoin', to: 'Claim wallet holds HEX', value: flow.withBtcHex, of: withBtc, color: STILL_COLOR, sy: yBtc, ty: yHex, x0: x[1], x1: x[2] },
+    { from: 'Still hold bitcoin', to: 'Claim wallet holds no HEX', value: flow.withBtcNoHex, of: withBtc, color: STILL_COLOR, sy: yBtc + flow.withBtcHex * k, ty: yNoHex, x0: x[1], x1: x[2] },
+    { from: 'Emptied', to: 'Claim wallet holds HEX', value: flow.emptiedHex, of: emptied, color: MOVED_COLOR, sy: yEmptied, ty: yHex + flow.withBtcHex * k, x0: x[1], x1: x[2] },
+    { from: 'Emptied', to: 'Claim wallet holds no HEX', value: flow.emptiedNoHex, of: emptied, color: MOVED_COLOR, sy: yEmptied + flow.emptiedHex * k, ty: yNoHex + flow.withBtcNoHex * k, x0: x[1], x1: x[2] },
+  ].filter((l) => l.value > 0);
+  const ribbon = (l: FlowLink) => {
+    const a = l.x0 + NODE, b = l.x1, m = (a + b) / 2, h = Math.max(1, l.value * k);
+    return `M${a},${l.sy} C${m},${l.sy} ${m},${l.ty} ${b},${l.ty} L${b},${l.ty + h} C${m},${l.ty + h} ${m},${l.sy + h} ${a},${l.sy + h} Z`;
+  };
+  const describe = (l: FlowLink) => `${num(l.value)} addresses (${pct(l.value / l.of)} of ${l.from.toLowerCase()})`;
+  const shown = tip && links[tip.i];
+
+  return (
+    <div className="overflow-x-auto">
+      <div ref={wrap} className="relative min-w-[620px]" onMouseLeave={() => setTip(null)}>
+        <svg width={width} height={H + TOP * 2} role="img"
+          aria-label={`Of ${num(total)} claimed addresses, ${num(withBtc)} still hold bitcoin and ${num(emptied)} are emptied. ${num(flow.withBtcHex)} of those still holding bitcoin, and ${num(flow.emptiedHex)} of the emptied, belong to a claim wallet that still holds HEX.`}>
+          <g transform={`translate(0,${TOP})`}>
+            {links.map((l, i) => (
+              <path key={`${l.from}-${l.to}`} d={ribbon(l)} fill={l.color} tabIndex={0} className="outline-none transition-opacity"
+                fillOpacity={tip ? (tip.i === i ? 0.75 : 0.18) : 0.42}
+                onMouseMove={(e) => {
+                  const box = wrap.current!.getBoundingClientRect();
+                  setTip({ i, x: e.clientX - box.left, y: e.clientY - box.top });
+                }}
+                onFocus={() => setTip({ i, x: (l.x0 + l.x1) / 2, y: (l.sy + l.ty) / 2 + TOP })}
+                onBlur={() => setTip(null)} />
+            ))}
+            {nodes.map((n, i) => {
+              const h = Math.max(2, n.value * k);
+              const anchorEnd = i === 0;
+              const tx = anchorEnd ? n.x - 10 : n.x + NODE + 10;
+              const ty = n.y + Math.max(h / 2, 14);
+              return (
+                <g key={n.label} pointerEvents="none">
+                  <rect x={n.x} y={n.y} width={NODE} height={h} rx={3} fill={n.color} />
+                  <text x={tx} y={ty - 3} textAnchor={anchorEnd ? 'end' : 'start'} fontSize={13} fontWeight={600} fill="var(--color-ink)">{n.label}</text>
+                  <text x={tx} y={ty + 13} textAnchor={anchorEnd ? 'end' : 'start'} fontSize={12} fill="var(--color-muted)" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {num(n.value)}{i > 0 && ` (${pct(n.value / total)})`}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+        {tip && shown && (
+          <div className="pointer-events-none absolute z-10 w-max max-w-[260px] rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lg"
+            style={{ left: Math.min(tip.x + 12, width - 270), top: tip.y + 12 }}>
+            <div className="font-semibold text-ink">{shown.from} → {shown.to}</div>
+            <div className="mt-0.5 tabular-nums text-muted">{describe(shown)}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function BtcTable({ bands, first }: { bands: BtcBand[]; first: string }) {
   return (
     <div className="overflow-x-auto">
@@ -132,6 +229,8 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
   const max = Math.max(view.totalUsd, capTotal);
   const moved = view.btc.snapshotBtc - view.btc.stillBtc;
   const stillShare = view.btc.stillBtc / view.btc.snapshotBtc;
+  const flowWithBtc = Math.max(1, view.flow.withBtcHex + view.flow.withBtcNoHex);
+  const flowEmptied = Math.max(1, view.flow.emptiedHex + view.flow.emptiedNoHex);
   const asOf = new Date(data.generatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
   return (
@@ -227,6 +326,14 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
           <Tile label="Holding at least the snapshot amount" value={num(view.btc.intact)} />
           <Tile label="Never sent a transaction" value={num(view.btc.neverSpent)} note="Untouched since before the snapshot" />
         </div>
+
+        <h3 className="mb-1 mt-6 font-bold text-ink">From claim to today, by address</h3>
+        <p className="mb-3 max-w-3xl text-sm text-muted">
+          Of the {num(flowWithBtc)} addresses that still hold any bitcoin, {num(view.flow.withBtcHex)} ({pct(view.flow.withBtcHex / flowWithBtc)}) belong
+          to a claim wallet that still holds at least 1 HEX, liquid or staked, on Ethereum or PulseChain. Of the {num(flowEmptied)} emptied
+          addresses, {num(view.flow.emptiedHex)} ({pct(view.flow.emptiedHex / flowEmptied)}) do. Band height is the number of addresses, not the amount of bitcoin.
+        </p>
+        <ClaimFlow flow={view.flow} />
 
         <h3 className="mb-1 mt-6 font-bold text-ink">By size of the address at the snapshot</h3>
         <p className="mb-1 text-sm text-muted">The last column counts the addresses that still hold any bitcoin, and how many of them belong to a claim wallet that still holds at least 1 HEX, liquid or staked, on Ethereum or PulseChain.</p>

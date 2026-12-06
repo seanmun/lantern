@@ -151,6 +151,12 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
       partial: known.filter((a) => a.now > 0 && a.now < a.snapshot).length,
       emptied: known.filter((a) => a.now === 0).length,
     },
+    flow: {
+      withBtcHex: known.filter((a) => a.now > 0 && a.walletHasHex).length,
+      withBtcNoHex: known.filter((a) => a.now > 0 && !a.walletHasHex).length,
+      emptiedHex: known.filter((a) => a.now === 0 && a.walletHasHex).length,
+      emptiedNoHex: known.filter((a) => a.now === 0 && !a.walletHasHex).length,
+    },
     bySize: btcBands(SIZE_BANDS, addresses, (a) => a.snapshot),
     byTiming: btcBands(TIMING_BANDS, addresses, (a) => a.day - 0.5),
     timingWealth: wealthBands(TIMING_BANDS, wallets, (w) => w.firstDay - 0.5),
