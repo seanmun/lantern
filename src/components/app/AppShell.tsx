@@ -79,6 +79,7 @@ const GROUPS: NavGroup[] = [
       { href: '/tools#estimator', label: 'HEX stake estimator', icon: 'tools', description: 'What a new stake could pay' },
       { href: '/tools#pools', label: 'Pools vs staking', icon: 'hex', description: 'Buy a Maximus perp or stake HEX yourself?' },
       { href: '/tools#validators', label: 'Validator calculator', icon: 'pulse', description: 'Is running an ETH or PLS validator worth it?' },
+      { href: '/claimers', label: 'HEX claimers study', icon: 'hex', description: 'What wallets that claimed free HEX hold today' },
     ],
   },
 ];

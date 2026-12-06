@@ -1,0 +1,61 @@
+/**
+ * The HEX claimers study: aggregates only. Written by scripts/claimers and
+ * read by the /claimers page. Nothing here identifies a wallet.
+ */
+
+export type WealthKey = 'btc' | 'eth' | 'stables' | 'ehexLiquid' | 'ehexStaked' | 'pls' | 'phexLiquid' | 'phexStaked';
+
+export interface WealthPart {
+  key: WealthKey;
+  amount: number; // in the asset's own units (USD for stablecoins)
+  usd: number;
+}
+
+export interface BtcBand {
+  label: string;       // snapshot balance band, or claim-timing cohort
+  addresses: number;
+  snapshotBtc: number;
+  stillBtc: number;    // of the snapshot amount, what is still at the same address
+  intact: number;      // addresses holding at least their snapshot amount
+  partial: number;
+  emptied: number;
+}
+
+export interface WealthBand {
+  label: string;
+  wallets: number;
+  usd: number;
+}
+
+export interface ClaimersView {
+  wallets: number;
+  btcAddresses: number;
+  parts: WealthPart[];
+  totalUsd: number;
+  btc: {
+    snapshotBtc: number;
+    stillBtc: number;
+    nowBtc: number;      // current balance of the claimed addresses, including anything received since
+    neverSpent: number;  // addresses that have never sent a transaction
+    intact: number;
+    partial: number;
+    emptied: number;
+  };
+  bySize: BtcBand[];
+  byTiming: BtcBand[];
+  timingWealth: WealthBand[]; // wallets grouped by their first claim
+  wealthBands: WealthBand[];  // wallets grouped by what they hold today
+  concentration: { label: string; wallets: number; share: number }[];
+  lateLostHex: { ethereum: number; pulsechain: number };
+}
+
+export interface ClaimersSummary {
+  generatedAt: string;
+  partial?: boolean; // Bitcoin balances were still being collected
+  hexDay: number;
+  prices: { btc: number; btcAtSnapshot: number; eth: number; pls: number; ehex: number; phex: number };
+  marketCap: Record<'ethereum' | 'pulsechain', { liquidHex: number; stakedHex: number; liquidUsd: number; totalUsd: number }>;
+  claims: { count: number; btcAddresses: number; ethWallets: number; hexAwarded: number; snapshotBtc: number; adjustedBtc: number; firstWeekShare: number; lastClaim: string };
+  exchangeWallets: number;
+  views: { all: ClaimersView; exExchanges: ClaimersView };
+}

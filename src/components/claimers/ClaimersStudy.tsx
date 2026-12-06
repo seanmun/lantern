@@ -1,0 +1,313 @@
+'use client';
+
+import { ReactNode, useState } from 'react';
+import { BtcBand, ClaimersSummary, ClaimersView, WealthKey } from '@/types/claimers';
+
+/**
+ * The HEX claimers study: what wallets that claimed free HEX with Bitcoin hold
+ * today, beside HEX's market cap. Aggregates only (see scripts/claimers).
+ */
+
+const num = (v: number, digits = 0) => v.toLocaleString('en-US', { maximumFractionDigits: digits });
+const pct = (v: number) => (v > 0 && v < 0.001 ? 'under 0.1%' : `${(v * 100).toLocaleString('en-US', { maximumFractionDigits: v < 0.1 ? 1 : 0 })}%`);
+function usd(v: number): string {
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+  if (v >= 1e3) return `$${(v / 1e3).toFixed(0)}K`;
+  return `$${v.toFixed(0)}`;
+}
+const big = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : num(v));
+
+// Fixed colour per asset group (categorical slots, in order)
+const GROUPS: { key: string; label: string; color: string; parts: WealthKey[] }[] = [
+  { key: 'btc', label: 'Bitcoin', color: 'var(--color-cat-1)', parts: ['btc'] },
+  { key: 'eth', label: 'Ether', color: 'var(--color-cat-2)', parts: ['eth'] },
+  { key: 'hex', label: 'HEX', color: 'var(--color-cat-3)', parts: ['ehexLiquid', 'ehexStaked', 'phexLiquid', 'phexStaked'] },
+  { key: 'other', label: 'Stablecoins and PLS', color: 'var(--color-cat-4)', parts: ['stables', 'pls'] },
+];
+const HEX_COLOR = GROUPS[2].color;
+const STILL_COLOR = 'var(--color-cat-1)';
+const MOVED_COLOR = 'var(--color-cat-other)';
+
+interface Segment { label: string; value: number; color: string }
+
+/** One horizontal bar of touching segments, drawn against a shared maximum. */
+function Bar({ segments, max, height = 28 }: { segments: Segment[]; max: number; height?: number }) {
+  const total = segments.reduce((t, s) => t + s.value, 0);
+  return (
+    <div className="flex gap-0.5" style={{ width: `${Math.max(0.5, (total / max) * 100)}%`, height }} role="img"
+      aria-label={segments.map((s) => `${s.label}: ${usd(s.value)}`).join(', ')}>
+      {segments.filter((s) => s.value > 0).map((s) => (
+        <div key={s.label} title={`${s.label}: ${usd(s.value)}`} className="min-w-[2px] first:rounded-l last:rounded-r"
+          style={{ flexGrow: s.value, flexBasis: 0, background: s.color }} />
+      ))}
+    </div>
+  );
+}
+
+/** A share of a whole, as a thin track. */
+function Share({ value, color, label }: { value: number; color: string; label: string }) {
+  return (
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-soft" role="img" aria-label={label} title={label}>
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, value * 100)}%`, background: color, minWidth: value > 0 ? 2 : 0 }} />
+    </div>
+  );
+}
+
+function Card({ title, lead, children }: { title: string; lead?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <h2 className="text-xl font-bold text-ink">{title}</h2>
+      {lead && <p className="mt-1 max-w-3xl text-muted">{lead}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-xl bg-soft p-4">
+      <div className="text-sm text-muted">{label}</div>
+      <div className="mt-1 text-2xl font-bold tabular-nums text-ink">{value}</div>
+      {note && <div className="mt-0.5 text-xs text-muted">{note}</div>}
+    </div>
+  );
+}
+
+const Swatch = ({ color }: { color: string }) => <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
+
+function BtcTable({ bands, first }: { bands: BtcBand[]; first: string }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-xs text-muted">
+            <th className="py-2 pr-3 font-semibold">{first}</th>
+            <th className="py-2 pr-3 text-right font-semibold">Addresses</th>
+            <th className="py-2 pr-3 text-right font-semibold">BTC at snapshot</th>
+            <th className="py-2 pr-3 text-right font-semibold">Still there</th>
+            <th className="w-[28%] py-2 font-semibold">Share still there</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bands.map((b) => {
+            const share = b.snapshotBtc > 0 ? b.stillBtc / b.snapshotBtc : 0;
+            return (
+              <tr key={b.label} className="border-b border-line last:border-0">
+                <td className="py-2.5 pr-3 font-semibold text-ink">{b.label}</td>
+                <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.addresses)}</td>
+                <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.snapshotBtc)}</td>
+                <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.stillBtc)}</td>
+                <td className="py-2.5">
+                  <div className="flex items-center gap-2">
+                    <Share value={share} color={STILL_COLOR} label={`${pct(share)} of ${b.label} snapshot BTC is still at the same address`} />
+                    <span className="w-16 shrink-0 text-right tabular-nums text-muted">{pct(share)}</span>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
+  const [exclude, setExclude] = useState(false);
+  const view: ClaimersView = exclude ? data.views.exExchanges : data.views.all;
+  const { prices, marketCap, claims } = data;
+
+  const part = (key: WealthKey) => view.parts.find((p) => p.key === key)!;
+  const groups = GROUPS.map((g) => ({ ...g, usd: g.parts.reduce((t, k) => t + part(k).usd, 0) }));
+  const capTotal = marketCap.ethereum.totalUsd + marketCap.pulsechain.totalUsd;
+  const capLiquid = marketCap.ethereum.liquidUsd + marketCap.pulsechain.liquidUsd;
+  const ratio = view.totalUsd / capTotal;
+  const max = Math.max(view.totalUsd, capTotal);
+  const moved = view.btc.snapshotBtc - view.btc.stillBtc;
+  const stillShare = view.btc.stillBtc / view.btc.snapshotBtc;
+  const asOf = new Date(data.generatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+  return (
+    <div className="space-y-6">
+      {data.partial && (
+        <p className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm text-warn">
+          Bitcoin balances were still being collected when this was generated, so every Bitcoin figure below is incomplete.
+        </p>
+      )}
+
+      {data.exchangeWallets > 0 && (
+        <div role="group" aria-label="Wallets included" className="inline-flex rounded-full bg-soft p-1">
+          {[{ on: false, label: 'All wallets' }, { on: true, label: `Without ${data.exchangeWallets} exchange wallets` }].map((o) => (
+            <button key={o.label} type="button" onClick={() => setExclude(o.on)} aria-pressed={exclude === o.on}
+              className={`h-8 rounded-full px-3.5 text-sm font-bold transition-colors ${exclude === o.on ? 'bg-accent text-on-accent' : 'text-ink hover:bg-line'}`}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <Card
+        title="Wealth in claimer-linked wallets, next to HEX’s market cap"
+        lead={<>The {num(view.wallets)} wallets that claimed free HEX, and the {num(view.btcAddresses)} Bitcoin addresses they claimed with, hold {usd(view.totalUsd)} today.
+          That is {ratio >= 1 ? `${ratio.toFixed(1)} times` : pct(ratio) + ' of'} the combined market cap of HEX on Ethereum and PulseChain.</>}
+      >
+        <div className="space-y-4">
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-semibold text-ink">HEX market cap, both chains</span>
+              <span className="text-lg font-bold tabular-nums text-ink">{usd(capTotal)}</span>
+            </div>
+            <Bar max={max} segments={[
+              { label: 'HEX on Ethereum', value: marketCap.ethereum.totalUsd, color: HEX_COLOR },
+              { label: 'HEX on PulseChain', value: marketCap.pulsechain.totalUsd, color: HEX_COLOR },
+            ]} />
+            <p className="mt-1.5 text-xs text-muted">
+              Ethereum {usd(marketCap.ethereum.totalUsd)} · PulseChain {usd(marketCap.pulsechain.totalUsd)}. Liquid and staked HEX at each chain’s own price; counting liquid HEX only, {usd(capLiquid)}.
+            </p>
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-semibold text-ink">Claimer-linked wallets</span>
+              <span className="text-lg font-bold tabular-nums text-ink">{usd(view.totalUsd)}</span>
+            </div>
+            <Bar max={max} segments={groups.map((g) => ({ label: g.label, value: g.usd, color: g.color }))} />
+          </div>
+        </div>
+
+        <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {groups.map((g) => (
+            <div key={g.key} className="rounded-xl bg-soft p-4">
+              <dt className="flex items-center gap-2 text-sm text-muted"><Swatch color={g.color} />{g.label}</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-ink">{usd(g.usd)}</dd>
+              <dd className="mt-0.5 text-xs leading-relaxed text-muted">
+                {g.key === 'btc' && <>{num(part('btc').amount)} BTC in the claimed addresses</>}
+                {g.key === 'eth' && <>{num(part('eth').amount)} ETH</>}
+                {g.key === 'hex' && <>eHEX: {big(part('ehexLiquid').amount)} liquid, {big(part('ehexStaked').amount)} staked. pHEX: {big(part('phexLiquid').amount)} liquid, {big(part('phexStaked').amount)} staked.</>}
+                {g.key === 'other' && <>{usd(part('stables').usd)} in USDC, USDT and DAI on Ethereum; {big(part('pls').amount)} PLS</>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-xs text-muted">
+          Stakes whose term finished but were never ended have already forfeited {big(view.lateLostHex.ethereum)} eHEX and {big(view.lateLostHex.pulsechain)} pHEX to late penalties; that is not counted above.
+        </p>
+      </Card>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Tile label="Bitcoin addresses that claimed" value={num(claims.btcAddresses)} note={`Into ${num(claims.ethWallets)} wallets`} />
+        <Tile label="Bitcoin they held at the snapshot" value={`${num(claims.snapshotBtc)} BTC`} note={`${usd(claims.snapshotBtc * prices.btcAtSnapshot)} then, ${usd(claims.snapshotBtc * prices.btc)} at today’s price`} />
+        <Tile label="HEX awarded for those claims" value={big(claims.hexAwarded)} note="As recorded by the claim events" />
+        <Tile label="Claimed in the first week" value={pct(claims.firstWeekShare)} note={`Last claim ${new Date(claims.lastClaim).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })}`} />
+      </div>
+
+      <Card
+        title="Still there, or moved"
+        lead={<>{pct(stillShare)} of the Bitcoin held at the snapshot is still at the address it was claimed from.
+          The rest has moved. Moved does not mean sold: wallets routinely send coins on to fresh addresses, and this study does not follow them.</>}
+      >
+        <div className="flex h-7 gap-0.5" role="img" aria-label={`${num(view.btc.stillBtc)} BTC still at the claimed address, ${num(moved)} BTC moved`}>
+          <div className="min-w-[2px] rounded-l" title={`Still there: ${num(view.btc.stillBtc)} BTC`} style={{ flexGrow: view.btc.stillBtc, flexBasis: 0, background: STILL_COLOR }} />
+          <div className="min-w-[2px] rounded-r" title={`Moved: ${num(moved)} BTC`} style={{ flexGrow: moved, flexBasis: 0, background: MOVED_COLOR }} />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink">
+          <span className="flex items-center gap-2"><Swatch color={STILL_COLOR} />Still at the claimed address: <strong className="tabular-nums">{num(view.btc.stillBtc)} BTC</strong></span>
+          <span className="flex items-center gap-2"><Swatch color={MOVED_COLOR} />Moved: <strong className="tabular-nums">{num(moved)} BTC</strong></span>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Tile label="Addresses emptied" value={num(view.btc.emptied)} note={pct(view.btc.emptied / (view.btc.emptied + view.btc.partial + view.btc.intact)) + ' of addresses'} />
+          <Tile label="Partly moved" value={num(view.btc.partial)} />
+          <Tile label="Holding at least the snapshot amount" value={num(view.btc.intact)} />
+          <Tile label="Never sent a transaction" value={num(view.btc.neverSpent)} note="Untouched since before the snapshot" />
+        </div>
+
+        <h3 className="mb-1 mt-6 font-bold text-ink">By size of the address at the snapshot</h3>
+        <BtcTable bands={view.bySize} first="Snapshot balance" />
+
+        <h3 className="mb-1 mt-6 font-bold text-ink">By when the claim was made</h3>
+        <p className="mb-1 text-sm text-muted">The claim window ran for 350 days from 3 December 2019. Early claims earned a bonus; later ones were reduced.</p>
+        <BtcTable bands={view.byTiming} first="Claimed in" />
+        <p className="mt-3 text-sm text-muted">
+          What those wallets hold today, by first claim: {view.timingWealth.map((b) => `${b.label.toLowerCase()}, ${usd(b.usd)} across ${num(b.wallets)} wallets`).join('; ')}.
+        </p>
+      </Card>
+
+      <Card
+        title="How concentrated it is"
+        lead={<>Ranked by what they hold today, the top 1% of wallets ({num(view.concentration[0].wallets)} of them) hold {pct(view.concentration[0].share)} of the total.
+          The bottom half hold {pct(view.concentration[3].share)}.</>}
+      >
+        <div className="grid gap-8 lg:grid-cols-2">
+          <div>
+            <h3 className="mb-2 font-bold text-ink">Share of the total, by rank</h3>
+            <div className="space-y-3">
+              {view.concentration.map((c) => (
+                <div key={c.label}>
+                  <div className="mb-1 flex justify-between gap-3 text-sm">
+                    <span className="text-ink"><span className="font-semibold">{c.label}</span> <span className="text-muted">· {num(c.wallets)} wallets</span></span>
+                    <span className="tabular-nums text-ink">{pct(c.share)}</span>
+                  </div>
+                  <Share value={c.share} color={STILL_COLOR} label={`${c.label}: ${pct(c.share)} of the total`} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 font-bold text-ink">Wallets by what they hold today</h3>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-muted">
+                  <th className="py-2 pr-3 font-semibold">Wallet holds</th>
+                  <th className="py-2 pr-3 text-right font-semibold">Wallets</th>
+                  <th className="py-2 text-right font-semibold">Together</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.wealthBands.map((b) => (
+                  <tr key={b.label} className="border-b border-line last:border-0">
+                    <td className="py-2.5 pr-3 font-semibold text-ink">{b.label}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.wallets)} <span className="text-muted">({pct(b.wallets / view.wallets)})</span></td>
+                    <td className="py-2.5 text-right tabular-nums text-ink">{usd(b.usd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="How to read this">
+        <div className="grid gap-8 text-sm leading-relaxed text-muted lg:grid-cols-2">
+          <div>
+            <h3 className="mb-2 font-bold text-ink">What it is not</h3>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>It is wealth in claimer-linked wallets, not the wealth of HEX holders, and not buying power. Some wallets are dormant or lost, and many of these people no longer follow HEX.</li>
+              <li>The Bitcoin figure is a floor. Coins that moved to another address still belong to someone, often the same person, and are not counted. The same applies to ETH and tokens that left the claiming wallet.</li>
+              <li>One person can control many wallets, and one wallet can be shared or custodial, so wallets are not people.</li>
+              <li>Only those who claimed are counted. That is a self-selected group of Bitcoin holders from 2019, not a sample of anyone else.</li>
+              <li>Nothing here identifies a wallet. Any group with fewer than ten members is folded into the next one, and the per-address data is not published.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="mb-2 font-bold text-ink">How it was built</h3>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>Claims are the HEX contract’s {num(claims.count)} Claim events, which match the contract’s own count of claimed Bitcoin addresses. Each names a Bitcoin address, its balance at the snapshot of 2 December 2019, and the wallet that received the HEX.</li>
+              <li>“Still there” is the smaller of an address’s balance today and its snapshot balance. An address that was emptied and refilled counts as still there.</li>
+              <li>A legacy address and a native segwit address made from the same key are counted as one, because a claim records the key’s hash and not which of the two held the coins.</li>
+              <li>Each wallet is read on Ethereum and on PulseChain, which copied Ethereum in May 2023: the native coin, liquid HEX, HEX stakes and stakes held through Hedron. Stablecoins are counted on Ethereum only, where they are redeemable.</li>
+              <li>A running stake is worth its principal plus interest so far. One whose term finished but was never ended is worth what ending it today would return, after late penalties.</li>
+              <li>HEX held through Maximus pool tokens, other tokens and NFTs are not counted.</li>
+              <li>Market cap is each chain’s liquid plus staked HEX at that chain’s price. eHEX and pHEX trade separately.</li>
+              {data.exchangeWallets === 0 && <li>No claiming wallet matches a list of 30,883 labelled exchange addresses, so there is no exchange-free view to show.</li>}
+            </ul>
+          </div>
+        </div>
+        <p className="mt-5 text-xs text-muted">
+          Data as of {asOf} (HEX day {num(data.hexDay)}). Prices used: BTC ${num(prices.btc)} (${num(prices.btcAtSnapshot)} at the snapshot), ETH ${num(prices.eth)}, eHEX ${prices.ehex.toPrecision(3)}, pHEX ${prices.phex.toPrecision(3)}, PLS ${prices.pls.toPrecision(3)}.
+          Sources: public Ethereum and PulseChain nodes, Blockchain.com, CoinGecko and DexScreener.
+        </p>
+      </Card>
+    </div>
+  );
+}
