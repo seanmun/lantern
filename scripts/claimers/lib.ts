@@ -46,11 +46,25 @@ export function openDb(): DatabaseSync {
       stables_usd REAL NOT NULL, fetched_at INTEGER NOT NULL,
       PRIMARY KEY (chain, address)
     );
+    CREATE TABLE IF NOT EXISTS wallet_tokens (
+      chain TEXT NOT NULL, address TEXT NOT NULL, token TEXT NOT NULL,
+      symbol TEXT NOT NULL, decimals INTEGER NOT NULL, raw TEXT NOT NULL,
+      rate REAL,                         -- the explorer's USD rate, where the token is listed
+      mcap REAL,                         -- and its circulating market cap, where reported
+      PRIMARY KEY (chain, address, token)
+    );
+    CREATE TABLE IF NOT EXISTS wallet_tokens_done (chain TEXT NOT NULL, address TEXT NOT NULL, fetched_at INTEGER NOT NULL, PRIMARY KEY (chain, address));
+    CREATE TABLE IF NOT EXISTS token_prices (
+      chain TEXT NOT NULL, token TEXT NOT NULL, price REAL NOT NULL, liquidity REAL NOT NULL, fetched_at INTEGER NOT NULL,
+      PRIMARY KEY (chain, token)
+    );
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // The other address form of the same key (see btcAddressAlt); added after the first release of this schema
   const columns = db.prepare('PRAGMA table_info(claims)').all() as { name: string }[];
   if (!columns.some((c) => c.name === 'btc_address_alt')) db.exec('ALTER TABLE claims ADD COLUMN btc_address_alt TEXT');
+  const tokenColumns = db.prepare('PRAGMA table_info(wallet_tokens)').all() as { name: string }[];
+  if (!tokenColumns.some((c) => c.name === 'mcap')) db.exec('ALTER TABLE wallet_tokens ADD COLUMN mcap REAL');
   return db;
 }
 

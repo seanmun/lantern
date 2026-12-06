@@ -7,6 +7,7 @@ import { getHexState } from '@/chains/hex';
 import exchangeWallets from '@/config/exchangeWallets.json';
 import { BtcBand, ClaimersSummary, ClaimersView, WealthBand, WealthKey } from '@/types/claimers';
 import { LAUNCH_TIME, SUMMARY_FILE, openDb } from './lib';
+import { VALUE_SQL } from './3b-tokens';
 
 /**
  * Step 4: aggregate everything into src/data/claimers.json.
@@ -62,6 +63,8 @@ interface Wallet {
   amounts: Record<WealthKey, number>;
   usd: number;
   lateLost: { ethereum: number; pulsechain: number };
+  tokensUsd: { ethereum: number; pulsechain: number };
+  tokensScanned: boolean;
 }
 
 /** Folds bands smaller than MIN_BAND into the band below (or above, for the first). */
@@ -165,6 +168,12 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
       wallets: holding.length,
       walletsWithHex: holding.filter((w) => w.btc[0].walletHasHex).length,
       btc: held('btc'), ehexLiquid: held('ehexLiquid'), ehexStaked: held('ehexStaked'), phexLiquid: held('phexLiquid'), phexStaked: held('phexStaked'),
+      eth: held('eth'), pls: held('pls'), stables: held('stables'),
+      tokens: holding.some((w) => w.tokensScanned) ? {
+        ethereumUsd: holding.reduce((t, w) => t + w.tokensUsd.ethereum, 0),
+        pulsechainUsd: holding.reduce((t, w) => t + w.tokensUsd.pulsechain, 0),
+        walletsScanned: holding.filter((w) => w.tokensScanned).length,
+      } : null,
     },
     bySize: btcBands(SIZE_BANDS, addresses, (a) => a.snapshot),
     byTiming: btcBands(TIMING_BANDS, addresses, (a) => a.day - 0.5),
@@ -205,7 +214,7 @@ export async function summary() {
     let w = wallets.get(r.eth);
     const day = Math.floor((r.ts - LAUNCH_TIME) / 86_400);
     if (!w) {
-      w = { address: r.eth, firstDay: day, btc: [], usd: 0, lateLost: { ethereum: 0, pulsechain: 0 },
+      w = { address: r.eth, firstDay: day, btc: [], usd: 0, lateLost: { ethereum: 0, pulsechain: 0 }, tokensUsd: { ethereum: 0, pulsechain: 0 }, tokensScanned: false,
         amounts: { btc: 0, eth: 0, stables: 0, ehexLiquid: 0, ehexStaked: 0, pls: 0, phexLiquid: 0, phexStaked: 0 } };
       wallets.set(r.eth, w);
     }
@@ -223,6 +232,19 @@ export async function summary() {
     w.amounts[eth ? 'ehexStaked' : 'phexStaked'] += Number(h.stake_value_hearts) / 1e8;
     w.amounts.stables += h.stables_usd;
     w.lateLost[h.chain] += Number(h.late_lost_hearts) / 1e8;
+  }
+  // Other tokens, where the tokens step has scanned the wallet on both chains
+  const tokenRows = db.prepare(`
+    SELECT t.chain AS chain, t.address AS address, SUM(${VALUE_SQL}) AS usd
+    FROM wallet_tokens t LEFT JOIN token_prices p ON p.chain = t.chain AND p.token = t.token
+    GROUP BY t.chain, t.address`).all() as { chain: 'ethereum' | 'pulsechain'; address: string; usd: number | null }[];
+  for (const r of tokenRows) {
+    const w = wallets.get(r.address);
+    if (w) w.tokensUsd[r.chain] += r.usd ?? 0;
+  }
+  for (const r of db.prepare('SELECT address FROM wallet_tokens_done GROUP BY address HAVING COUNT(DISTINCT chain) = 2').all() as { address: string }[]) {
+    const w = wallets.get(r.address);
+    if (w) w.tokensScanned = true;
   }
   for (const w of wallets.values()) {
     const a = w.amounts;

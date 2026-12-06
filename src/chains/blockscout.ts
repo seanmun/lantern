@@ -94,6 +94,8 @@ export interface DiscoveredToken {
   decimals: number;
   rawBalance: bigint;
   iconUrl?: string;
+  exchangeRate?: number; // USD, where the explorer lists one (CoinGecko-backed on Ethereum)
+  marketCap?: number;    // USD circulating market cap, where the explorer reports one
 }
 
 // Mass-airdrop scams reach 1M+ wallets but never get listed; real tokens with
@@ -118,6 +120,7 @@ interface BlockscoutTokenItem {
     icon_url?: string | null;
     reputation?: string | null;
     exchange_rate?: string | null;
+    circulating_market_cap?: string | null;
     holders?: string | null;       // older Blockscout (Pulsechain)
     holders_count?: string | null; // newer Blockscout (Ethereum)
   };
@@ -164,6 +167,8 @@ export async function fetchBlockscoutTokens(chain: string, address: string): Pro
       decimals: Number(b.token.decimals ?? 18),
       rawBalance: BigInt(b.value || '0'),
       iconUrl: b.token.icon_url ?? undefined,
+      exchangeRate: Number(b.token.exchange_rate) > 0 ? Number(b.token.exchange_rate) : undefined,
+      marketCap: Number(b.token.circulating_market_cap) > 0 ? Number(b.token.circulating_market_cap) : undefined,
     }))
     .filter((t) => t.address && t.rawBalance > BigInt(0));
 }

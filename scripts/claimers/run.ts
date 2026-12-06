@@ -1,8 +1,8 @@
 /**
- * HEX claimers study: npm run claimers -- [claims|bitcoin|evm|summary|all] [--force]
+ * HEX claimers study: npm run claimers -- [claims|bitcoin|evm|tokens|summary|all] [--force]
  * See scripts/claimers/README.md.
  */
-const STEPS = ['claims', 'bitcoin', 'evm', 'summary'] as const;
+const STEPS = ['claims', 'bitcoin', 'evm', 'tokens', 'summary'] as const;
 type Step = (typeof STEPS)[number];
 
 async function run(step: Step, force: boolean) {
@@ -10,6 +10,7 @@ async function run(step: Step, force: boolean) {
   if (step === 'claims') return (await import('./1-claims')).claims(force);
   if (step === 'bitcoin') return (await import('./2-bitcoin')).bitcoin(force);
   if (step === 'evm') return (await import('./3-evm')).evm();
+  if (step === 'tokens') return (await import('./3b-tokens')).tokens(force);
   return (await import('./4-summary')).summary();
 }
 

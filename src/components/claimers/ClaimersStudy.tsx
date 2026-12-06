@@ -28,6 +28,7 @@ const GROUPS: { key: string; label: string; color: string; parts: WealthKey[] }[
 const HEX_COLOR = GROUPS[2].color;
 const STILL_COLOR = 'var(--color-cat-1)';
 const MOVED_COLOR = 'var(--color-cat-other)';
+const OTHER_COINS_COLOR = 'var(--color-cat-4)';
 
 interface Segment { label: string; value: number; color: string }
 
@@ -174,9 +175,9 @@ function ClaimFlow({ flow }: { flow: ClaimersView['flow'] }) {
 }
 
 /**
- * What the addresses still holding bitcoin hold, next to the HEX in the claim
- * wallets behind them. Two squares whose areas are to scale: a bar would leave
- * the HEX a sliver too thin to see.
+ * What the addresses still holding bitcoin hold, next to the HEX and the other
+ * coins in the claim wallets behind them. Squares whose areas are to scale: a
+ * bar would leave the HEX a sliver too thin to see.
  */
 function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders']; prices: ClaimersSummary['prices'] }) {
   const ehex = holders.ehexLiquid + holders.ehexStaked;
@@ -186,24 +187,38 @@ function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders'];
   const phexUsd = phex * prices.phex;
   const hexUsd = ehexUsd + phexUsd;
   if (holders.addresses === 0 || btcUsd <= 0) return null;
+  const tokens = holders.tokens;
+  const ethUsd = holders.eth * prices.eth;
+  const plsUsd = holders.pls * prices.pls;
+  const otherUsd = ethUsd + plsUsd + holders.stables + (tokens ? tokens.ethereumUsd + tokens.pulsechainUsd : 0);
   const SIDE = 200;
-  const small = Math.max(2, SIDE * Math.sqrt(hexUsd / btcUsd));
+  const side = (value: number) => Math.max(2, SIDE * Math.sqrt(value / btcUsd));
   const rows: [string, string, string, string?][] = [
     ['Bitcoin at those addresses', `${num(holders.btc)} BTC`, usd(btcUsd), STILL_COLOR],
     ['HEX in their claim wallets', big(ehex + phex), usd(hexUsd), HEX_COLOR],
     ['eHEX', `${big(ehex)} (${pct(ehex > 0 ? holders.ehexStaked / ehex : 0)} staked)`, usd(ehexUsd)],
     ['pHEX', `${big(phex)} (${pct(phex > 0 ? holders.phexStaked / phex : 0)} staked)`, usd(phexUsd)],
+    ['Other coins in their claim wallets', '', usd(otherUsd), OTHER_COINS_COLOR],
+    ['Ether', `${num(holders.eth)} ETH`, usd(ethUsd)],
+    ['USDC, USDT and DAI on Ethereum', '', usd(holders.stables)],
+    ...(tokens ? [['Other tokens on Ethereum', '', usd(tokens.ethereumUsd)] as [string, string, string]] : []),
+    ['PLS', big(holders.pls), usd(plsUsd)],
+    ...(tokens ? [['Other tokens on PulseChain', '', usd(tokens.pulsechainUsd)] as [string, string, string]] : []),
   ];
   return (
     <div className="flex flex-wrap items-end gap-x-10 gap-y-5">
-      <div className="flex items-end gap-4" role="img" aria-label={`Bitcoin worth ${usd(btcUsd)} beside HEX worth ${usd(hexUsd)}, drawn as squares with areas to scale`}>
+      <div className="flex items-end gap-4" role="img" aria-label={`Bitcoin worth ${usd(btcUsd)} beside HEX worth ${usd(hexUsd)} and other coins worth ${usd(otherUsd)}, drawn as squares with areas to scale`}>
         <div>
           <div className="rounded" title={`Bitcoin: ${usd(btcUsd)}`} style={{ width: SIDE, height: SIDE, background: STILL_COLOR }} />
           <div className="mt-2 text-sm font-semibold text-ink">Bitcoin <span className="tabular-nums">{usd(btcUsd)}</span></div>
         </div>
         <div>
-          <div className="rounded-[2px]" title={`HEX: ${usd(hexUsd)}`} style={{ width: small, height: small, background: HEX_COLOR }} />
+          <div className="rounded-[2px]" title={`HEX: ${usd(hexUsd)}`} style={{ width: side(hexUsd), height: side(hexUsd), background: HEX_COLOR }} />
           <div className="mt-2 text-sm font-semibold text-ink">HEX <span className="tabular-nums">{usd(hexUsd)}</span></div>
+        </div>
+        <div>
+          <div className="rounded-[3px]" title={`Other coins: ${usd(otherUsd)}`} style={{ width: side(otherUsd), height: side(otherUsd), background: OTHER_COINS_COLOR }} />
+          <div className="mt-2 text-sm font-semibold text-ink">Other coins <span className="tabular-nums">{usd(otherUsd)}</span></div>
         </div>
       </div>
       <div className="min-w-[280px] flex-1">
@@ -227,7 +242,12 @@ function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders'];
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-muted">Square areas are to scale. HEX that left the claim wallet for another address is not followed, and neither is bitcoin that moved.</p>
+        <p className="mt-2 text-xs text-muted">
+          Square areas are to scale. HEX that left the claim wallet for another address is not followed, and neither is bitcoin that moved.
+          {tokens && <> Other tokens are found the way the portfolio finds them, with scam and airdrop tokens filtered out. A token counts only if it is listed with a market cap or
+            trades in a DEX pool, and an unlisted holding is never valued above what its pool holds.
+            {tokens.walletsScanned < holders.wallets && <> {num(tokens.walletsScanned)} of {num(holders.wallets)} wallets were scanned.</>}</>}
+        </p>
       </div>
     </div>
   );
@@ -398,11 +418,12 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
         </p>
         <ClaimFlow flow={view.flow} />
 
-        <h3 className="mb-1 mt-6 font-bold text-ink">What the addresses still holding bitcoin are worth, next to their HEX</h3>
+        <h3 className="mb-1 mt-6 font-bold text-ink">What the addresses still holding bitcoin are worth, next to their HEX and other coins</h3>
         <p className="mb-4 max-w-3xl text-sm text-muted">
           The {num(view.holders.addresses)} addresses that still hold any bitcoin hold {num(view.holders.btc)} BTC between them.
           The {num(view.holders.wallets)} claim wallets behind them hold {big(holdersHex)} HEX across both chains, and {num(view.holders.walletsWithHex)} of
-          those wallets hold any at all. At today’s prices the bitcoin is worth about {num(holdersRatio)} times the HEX.
+          those wallets hold any at all. At today’s prices the bitcoin is worth about {num(holdersRatio)} times the HEX. The same wallets also hold
+          ether, PLS, stablecoins and other tokens, shown as the third square.
         </p>
         <HoldersCompare holders={view.holders} prices={prices} />
 
