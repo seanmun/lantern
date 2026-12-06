@@ -54,7 +54,7 @@ async function fetchPrices(): Promise<ClaimersSummary['prices']> {
   return prices as ClaimersSummary['prices'];
 }
 
-interface Address { snapshot: number; now: number; spent: number; day: number; known: boolean }
+interface Address { snapshot: number; now: number; spent: number; day: number; known: boolean; walletHasHex: boolean }
 interface Wallet {
   address: string;
   firstDay: number;
@@ -83,7 +83,7 @@ const WEALTH_BANDS: [string, number][] = [['Under $10', 10], ['$10 to $1,000', 1
 const bandOf = (bands: [string, number][], value: number) => bands.findIndex(([, max]) => value < max);
 
 function btcBands(bands: [string, number][], addresses: Address[], pick: (a: Address) => number): BtcBand[] {
-  const out: BtcBand[] = bands.map(([label]) => ({ label, addresses: 0, snapshotBtc: 0, stillBtc: 0, intact: 0, partial: 0, emptied: 0 }));
+  const out: BtcBand[] = bands.map(([label]) => ({ label, addresses: 0, snapshotBtc: 0, stillBtc: 0, intact: 0, partial: 0, emptied: 0, withBtc: 0, withBtcAndHex: 0 }));
   for (const a of addresses) {
     if (!a.known) continue;
     const b = out[bandOf(bands, pick(a))];
@@ -93,10 +93,18 @@ function btcBands(bands: [string, number][], addresses: Address[], pick: (a: Add
     if (a.now >= a.snapshot) b.intact++;
     else if (a.now > 0) b.partial++;
     else b.emptied++;
+    if (a.now > 0) {
+      b.withBtc++;
+      if (a.walletHasHex) b.withBtcAndHex = (b.withBtcAndHex ?? 0) + 1;
+    }
   }
-  return foldSmall(out, (b) => b.addresses, (into, from) => {
-    for (const k of ['addresses', 'snapshotBtc', 'stillBtc', 'intact', 'partial', 'emptied'] as const) into[k] += from[k];
+  const folded = foldSmall(out, (b) => b.addresses, (into, from) => {
+    for (const k of ['addresses', 'snapshotBtc', 'stillBtc', 'intact', 'partial', 'emptied', 'withBtc'] as const) into[k] += from[k];
+    into.withBtcAndHex = (into.withBtcAndHex ?? 0) + (from.withBtcAndHex ?? 0);
   });
+  // Too few addresses still holding bitcoin to say anything about their wallets
+  for (const b of folded) if (b.withBtc < MIN_BAND) b.withBtcAndHex = null;
+  return folded;
 }
 
 function wealthBands(bands: [string, number][], wallets: Wallet[], pick: (w: Wallet) => number): WealthBand[] {
@@ -188,7 +196,7 @@ export async function summary() {
     }
     w.firstDay = Math.min(w.firstDay, day);
     const now = r.funded !== null ? (Number(r.funded) - Number(r.spent)) / 1e8 : 0;
-    w.btc.push({ snapshot: Number(r.raw) / 1e8, now, spent: Number(r.spent ?? 0), day, known: r.funded !== null });
+    w.btc.push({ snapshot: Number(r.raw) / 1e8, now, spent: Number(r.spent ?? 0), day, known: r.funded !== null, walletHasHex: false });
     w.amounts.btc += now;
   }
   for (const h of holdings) {
@@ -203,6 +211,9 @@ export async function summary() {
   }
   for (const w of wallets.values()) {
     const a = w.amounts;
+    // At least 1 HEX, liquid or staked, on either chain
+    const hasHex = a.ehexLiquid + a.ehexStaked >= 1 || a.phexLiquid + a.phexStaked >= 1;
+    for (const address of w.btc) address.walletHasHex = hasHex;
     w.usd = a.btc * prices.btc + a.eth * prices.eth + a.stables + (a.ehexLiquid + a.ehexStaked) * prices.ehex + a.pls * prices.pls + (a.phexLiquid + a.phexStaked) * prices.phex;
   }
 

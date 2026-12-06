@@ -79,14 +79,15 @@ const Swatch = ({ color }: { color: string }) => <span className="inline-block h
 function BtcTable({ bands, first }: { bands: BtcBand[]; first: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-sm">
+      <table className="w-full min-w-[720px] text-sm">
         <thead>
           <tr className="border-b border-line text-left text-xs text-muted">
             <th className="py-2 pr-3 font-semibold">{first}</th>
             <th className="py-2 pr-3 text-right font-semibold">Addresses</th>
             <th className="py-2 pr-3 text-right font-semibold">BTC at snapshot</th>
             <th className="py-2 pr-3 text-right font-semibold">Still there</th>
-            <th className="w-[28%] py-2 font-semibold">Share still there</th>
+            <th className="w-[22%] py-2 pr-3 font-semibold">Share still there</th>
+            <th className="py-2 text-right font-semibold">Still hold BTC, wallet holds HEX</th>
           </tr>
         </thead>
         <tbody>
@@ -98,11 +99,16 @@ function BtcTable({ bands, first }: { bands: BtcBand[]; first: string }) {
                 <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.addresses)}</td>
                 <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.snapshotBtc)}</td>
                 <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(b.stillBtc)}</td>
-                <td className="py-2.5">
+                <td className="py-2.5 pr-3">
                   <div className="flex items-center gap-2">
                     <Share value={share} color={STILL_COLOR} label={`${pct(share)} of ${b.label} snapshot BTC is still at the same address`} />
                     <span className="w-16 shrink-0 text-right tabular-nums text-muted">{pct(share)}</span>
                   </div>
+                </td>
+                <td className="py-2.5 text-right tabular-nums text-ink">
+                  {b.withBtcAndHex === null
+                    ? <span className="text-muted" title="Fewer than 10 addresses still hold bitcoin">Too few</span>
+                    : <>{num(b.withBtcAndHex)} <span className="text-muted">of {num(b.withBtc)} ({pct(b.withBtcAndHex / b.withBtc)})</span></>}
                 </td>
               </tr>
             );
@@ -223,6 +229,7 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
         </div>
 
         <h3 className="mb-1 mt-6 font-bold text-ink">By size of the address at the snapshot</h3>
+        <p className="mb-1 text-sm text-muted">The last column counts the addresses that still hold any bitcoin, and how many of them belong to a claim wallet that still holds at least 1 HEX, liquid or staked, on Ethereum or PulseChain.</p>
         <BtcTable bands={view.bySize} first="Snapshot balance" />
 
         <h3 className="mb-1 mt-6 font-bold text-ink">By when the claim was made</h3>

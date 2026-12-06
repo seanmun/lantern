@@ -37,6 +37,7 @@ To refresh the page: run all steps, then commit `src/data/claimers.json`.
 - **Snapshot balance:** `rawSatoshis` in the claim event, the address's balance at the Bitcoin snapshot of 2 December 2019.
 - **A claim's address:** the address the claim's flags describe plus, unless it is P2SH-wrapped, the other form of the same key (legacy `1…` and native segwit `bc1q…` share one key hash, and the claim records only the hash). Their balances are added together.
 - **Still there:** the smaller of the address's balance today and its snapshot balance. Everything else is "moved", which does not mean sold; the study does not follow coins to other addresses.
+- **Wallet holds HEX:** the claim wallet has at least 1 HEX, liquid or staked, on Ethereum or PulseChain. Reported per band for the addresses that still hold any bitcoin, and left out where fewer than 10 addresses do.
 - **Stake value:** a running stake is its principal plus interest so far. A stake whose term has finished but was never ended is what ending it today would return, after late penalties. Stakes held through Hedron HSIs are included.
 - **Market cap:** liquid plus staked HEX on each chain, at that chain's own price.
 - **Exchange wallets:** claiming wallets found in `src/config/exchangeWallets.json`. The page offers a view without them when there are any.

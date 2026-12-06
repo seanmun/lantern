@@ -19,6 +19,8 @@ export interface BtcBand {
   intact: number;      // addresses holding at least their snapshot amount
   partial: number;
   emptied: number;
+  withBtc: number;        // addresses that still hold any bitcoin
+  withBtcAndHex: number | null; // of those, how many belong to a claim wallet still holding HEX on either chain; null when the group is too small to report
 }
 
 export interface WealthBand {
