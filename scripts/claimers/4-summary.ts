@@ -137,6 +137,9 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
     return { label, wallets: group.length, share: totalUsd > 0 ? group.reduce((t, w) => t + w.usd, 0) / totalUsd : 0 };
   };
 
+  const holding = wallets.filter((w) => w.btc.some((a) => a.known && a.now > 0));
+  const held = (key: WealthKey) => holding.reduce((t, w) => t + w.amounts[key], 0);
+
   return {
     wallets: wallets.length,
     btcAddresses: addresses.length,
@@ -156,6 +159,12 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
       withBtcNoHex: known.filter((a) => a.now > 0 && !a.walletHasHex).length,
       emptiedHex: known.filter((a) => a.now === 0 && a.walletHasHex).length,
       emptiedNoHex: known.filter((a) => a.now === 0 && !a.walletHasHex).length,
+    },
+    holders: {
+      addresses: known.filter((a) => a.now > 0).length,
+      wallets: holding.length,
+      walletsWithHex: holding.filter((w) => w.btc[0].walletHasHex).length,
+      btc: held('btc'), ehexLiquid: held('ehexLiquid'), ehexStaked: held('ehexStaked'), phexLiquid: held('phexLiquid'), phexStaked: held('phexStaked'),
     },
     bySize: btcBands(SIZE_BANDS, addresses, (a) => a.snapshot),
     byTiming: btcBands(TIMING_BANDS, addresses, (a) => a.day - 0.5),

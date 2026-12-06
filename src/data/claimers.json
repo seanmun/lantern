@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-06T22:12:34.175Z",
+  "generatedAt": "2026-12-06T22:25:24.911Z",
   "hexDay": 2560,
   "prices": {
-    "btc": 46306,
+    "btc": 46274,
     "btcAtSnapshot": 7403,
     "eth": 1437,
-    "pls": 0.00000394,
-    "ehex": 0.000388,
-    "phex": 0.0008604
+    "pls": 0.00000406,
+    "ehex": 0.0003857,
+    "phex": 0.0008613
   },
   "marketCap": {
     "ethereum": {
       "liquidHex": 59126425654,
       "stakedHex": 618848938743,
-      "liquidUsd": 22941053,
-      "totalUsd": 263054441
+      "liquidUsd": 22805062,
+      "totalUsd": 261495098
     },
     "pulsechain": {
-      "liquidHex": 54013417783,
-      "stakedHex": 621593633174,
-      "liquidUsd": 46473145,
-      "totalUsd": 581292307
+      "liquidHex": 54013436539,
+      "stakedHex": 621593628467,
+      "liquidUsd": 46521773,
+      "totalUsd": 581900365
     }
   },
   "claims": {
@@ -42,12 +42,12 @@
         {
           "key": "btc",
           "amount": 61378,
-          "usd": 2842151105
+          "usd": 2840187022
         },
         {
           "key": "eth",
           "amount": 10623,
-          "usd": 15267905
+          "usd": 15264824
         },
         {
           "key": "stables",
@@ -57,30 +57,30 @@
         {
           "key": "ehexLiquid",
           "amount": 4378729220,
-          "usd": 1698947
+          "usd": 1688876
         },
         {
           "key": "ehexStaked",
           "amount": 24806460575,
-          "usd": 9624907
+          "usd": 9567852
         },
         {
           "key": "pls",
           "amount": 482836138372,
-          "usd": 1902374
+          "usd": 1960315
         },
         {
           "key": "phexLiquid",
           "amount": 4715543135,
-          "usd": 4057253
+          "usd": 4061497
         },
         {
           "key": "phexStaked",
           "amount": 24798808587,
-          "usd": 21336895
+          "usd": 21359214
         }
       ],
-      "totalUsd": 2903124926,
+      "totalUsd": 2901175140,
       "btc": {
         "snapshotBtc": 315633,
         "stillBtc": 61158,
@@ -95,6 +95,16 @@
         "withBtcNoHex": 1577,
         "emptiedHex": 14822,
         "emptiedNoHex": 11176
+      },
+      "holders": {
+        "addresses": 4718,
+        "wallets": 1631,
+        "walletsWithHex": 1026,
+        "btc": 61378,
+        "ehexLiquid": 710633767,
+        "ehexStaked": 3351471225,
+        "phexLiquid": 636919594,
+        "phexStaked": 3416428760
       },
       "bySize": [
         {
@@ -214,71 +224,71 @@
         {
           "label": "First week",
           "wallets": 6300,
-          "usd": 646212699
+          "usd": 645814811
         },
         {
           "label": "Days 8 to 30",
           "wallets": 526,
-          "usd": 302741347
+          "usd": 302532703
         },
         {
           "label": "Days 31 to 120",
           "wallets": 303,
-          "usd": 259694843
+          "usd": 259515854
         },
         {
           "label": "Day 121 to the end",
           "wallets": 1480,
-          "usd": 1694476037
+          "usd": 1693311772
         }
       ],
       "wealthBands": [
         {
           "label": "Under $10",
-          "wallets": 3028,
-          "usd": 4102
+          "wallets": 3027,
+          "usd": 4097
         },
         {
           "label": "$10 to $1,000",
-          "wallets": 2711,
-          "usd": 592528
+          "wallets": 2709,
+          "usd": 590270
         },
         {
           "label": "$1,000 to $100,000",
-          "wallets": 2232,
-          "usd": 41768008
+          "wallets": 2235,
+          "usd": 41765261
         },
         {
           "label": "$100,000 to $1 million",
           "wallets": 477,
-          "usd": 161609489
+          "usd": 161520747
         },
         {
           "label": "$1 million and up",
           "wallets": 161,
-          "usd": 2699150800
+          "usd": 2697294764
         }
       ],
       "concentration": [
         {
           "label": "Top 1%",
           "wallets": 86,
-          "share": 0.885599
+          "share": 0.885582
         },
         {
           "label": "Next 9%",
           "wallets": 775,
-          "share": 0.105464
+          "share": 0.105474
         },
         {
           "label": "Next 40%",
           "wallets": 3444,
-          "share": 0.00891851
+          "share": 0.00892454
         },
         {
           "label": "Bottom 50%",
           "wallets": 4304,
-          "share": 0.0000189812
+          "share": 0.0000190146
         }
       ],
       "lateLostHex": {
@@ -293,12 +303,12 @@
         {
           "key": "btc",
           "amount": 61378,
-          "usd": 2842151105
+          "usd": 2840187022
         },
         {
           "key": "eth",
           "amount": 10623,
-          "usd": 15267905
+          "usd": 15264824
         },
         {
           "key": "stables",
@@ -308,30 +318,30 @@
         {
           "key": "ehexLiquid",
           "amount": 4378729220,
-          "usd": 1698947
+          "usd": 1688876
         },
         {
           "key": "ehexStaked",
           "amount": 24806460575,
-          "usd": 9624907
+          "usd": 9567852
         },
         {
           "key": "pls",
           "amount": 482836138372,
-          "usd": 1902374
+          "usd": 1960315
         },
         {
           "key": "phexLiquid",
           "amount": 4715543135,
-          "usd": 4057253
+          "usd": 4061497
         },
         {
           "key": "phexStaked",
           "amount": 24798808587,
-          "usd": 21336895
+          "usd": 21359214
         }
       ],
-      "totalUsd": 2903124926,
+      "totalUsd": 2901175140,
       "btc": {
         "snapshotBtc": 315633,
         "stillBtc": 61158,
@@ -346,6 +356,16 @@
         "withBtcNoHex": 1577,
         "emptiedHex": 14822,
         "emptiedNoHex": 11176
+      },
+      "holders": {
+        "addresses": 4718,
+        "wallets": 1631,
+        "walletsWithHex": 1026,
+        "btc": 61378,
+        "ehexLiquid": 710633767,
+        "ehexStaked": 3351471225,
+        "phexLiquid": 636919594,
+        "phexStaked": 3416428760
       },
       "bySize": [
         {
@@ -465,71 +485,71 @@
         {
           "label": "First week",
           "wallets": 6300,
-          "usd": 646212699
+          "usd": 645814811
         },
         {
           "label": "Days 8 to 30",
           "wallets": 526,
-          "usd": 302741347
+          "usd": 302532703
         },
         {
           "label": "Days 31 to 120",
           "wallets": 303,
-          "usd": 259694843
+          "usd": 259515854
         },
         {
           "label": "Day 121 to the end",
           "wallets": 1480,
-          "usd": 1694476037
+          "usd": 1693311772
         }
       ],
       "wealthBands": [
         {
           "label": "Under $10",
-          "wallets": 3028,
-          "usd": 4102
+          "wallets": 3027,
+          "usd": 4097
         },
         {
           "label": "$10 to $1,000",
-          "wallets": 2711,
-          "usd": 592528
+          "wallets": 2709,
+          "usd": 590270
         },
         {
           "label": "$1,000 to $100,000",
-          "wallets": 2232,
-          "usd": 41768008
+          "wallets": 2235,
+          "usd": 41765261
         },
         {
           "label": "$100,000 to $1 million",
           "wallets": 477,
-          "usd": 161609489
+          "usd": 161520747
         },
         {
           "label": "$1 million and up",
           "wallets": 161,
-          "usd": 2699150800
+          "usd": 2697294764
         }
       ],
       "concentration": [
         {
           "label": "Top 1%",
           "wallets": 86,
-          "share": 0.885599
+          "share": 0.885582
         },
         {
           "label": "Next 9%",
           "wallets": 775,
-          "share": 0.105464
+          "share": 0.105474
         },
         {
           "label": "Next 40%",
           "wallets": 3444,
-          "share": 0.00891851
+          "share": 0.00892454
         },
         {
           "label": "Bottom 50%",
           "wallets": 4304,
-          "share": 0.0000189812
+          "share": 0.0000190146
         }
       ],
       "lateLostHex": {

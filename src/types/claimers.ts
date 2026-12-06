@@ -45,6 +45,8 @@ export interface ClaimersView {
   };
   // Claimed addresses by whether they still hold any bitcoin, and whether their claim wallet still holds HEX
   flow: { withBtcHex: number; withBtcNoHex: number; emptiedHex: number; emptiedNoHex: number };
+  // The addresses that still hold any bitcoin, and the claim wallets behind them
+  holders: { addresses: number; wallets: number; walletsWithHex: number; btc: number; ehexLiquid: number; ehexStaked: number; phexLiquid: number; phexStaked: number };
   bySize: BtcBand[];
   byTiming: BtcBand[];
   timingWealth: WealthBand[]; // wallets grouped by their first claim
