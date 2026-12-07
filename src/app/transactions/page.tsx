@@ -6,7 +6,7 @@ import { NoWallets, PageHeader } from '@/components/app/AppShell';
 import { Tx, TxType, useTransactions } from '@/hooks/useTransactions';
 import { chainLabel } from '@/config/chainDisplay';
 import { normalizeAddress, shortAddress } from '@/utils/address';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 
 const COIN_CHAINS = new Set(['bitcoin', 'litecoin', 'dogecoin', 'bitcoincash']);
 
@@ -45,7 +45,7 @@ const METHOD_NAMES: Record<string, string> = {
 };
 const methodName = (m?: string) => (m ? METHOD_NAMES[m.toLowerCase()] ?? m : undefined);
 
-const fmt = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: v >= 1 ? 4 : 8 }));
+const fmt = (v: number) => hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: v >= 1 ? 4 : 8 }));
 const dayLabel = (ts: number) => {
   const d = new Date(ts);
   const today = new Date();
@@ -227,7 +227,7 @@ function TxRow({ tx, walletName, symbolOf, priceOf }: {
           </p>
           {value !== 0 && (
             <span className={`shrink-0 text-sm font-semibold tabular-nums ${neutral ? 'text-muted' : value > 0 ? 'text-good' : 'text-ink'}`} title="At today's prices">
-              {neutral ? '' : value > 0 ? '+' : '−'}{formatUSD(Math.abs(value))}
+              {neutral ? '' : value > 0 ? '+' : '−'}{privateUSD(Math.abs(value))}
             </span>
           )}
         </div>

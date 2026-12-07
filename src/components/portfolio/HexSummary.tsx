@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Asset, EndedStake, HexStakeStatus } from '@/types';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HexStatsWithPrice } from '@/hooks/useHexStats';
 import { Hexagon } from '@/components/hex/Hexagon';
 import { HexNetworkStrip } from '@/components/hex/HexNetworkStrip';
@@ -27,7 +27,7 @@ interface HexSummaryProps {
   historyUnavailable: string[];
 }
 
-const formatHex = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+const formatHex = (value: number) => hideAmount(value.toLocaleString('en-US', { maximumFractionDigits: 0 }));
 const formatPct = (value: number) => `${value.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -84,7 +84,7 @@ export function HexSummary({ assets, walletNames, hexStats, endedStakes, history
   const hdrnMintable = stakes.reduce((sum, a) => sum + (a.stake.hdrnMintable ?? 0), 0);
   const hdrnMintableUSD = stakes.reduce((sum, a) => sum + (a.stake.hdrnMintable ?? 0) * (hdrnPrices[a.chain] ?? 0), 0);
   const hsiCount = stakes.filter((a) => a.stake.hsi).length;
-  const compactHex = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : formatHex(v));
+  const compactHex = (v: number) => hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : formatHex(v));
 
   const exportCalendar = () => {
     const events = stakes
@@ -124,8 +124,8 @@ export function HexSummary({ assets, walletNames, hexStats, endedStakes, history
       details: [
         { label: 'principal', value: `${formatHex(Number(a.balanceFormatted))} HEX` },
         { label: 'interest so far', value: `${formatHex(a.stake.interestHex)} HEX` },
-        { label: 'value', value: a.valueUSD !== undefined ? formatUSD(a.valueUSD) : '—' },
-        { label: 'T-Shares', value: a.stake.tShares.toLocaleString('en-US', { maximumFractionDigits: 3 }) },
+        { label: 'value', value: a.valueUSD !== undefined ? privateUSD(a.valueUSD) : '—' },
+        { label: 'T-Shares', value: hideAmount(a.stake.tShares.toLocaleString('en-US', { maximumFractionDigits: 3 })) },
         { label: 'APY', value: formatPct(a.stake.apy) },
         ...(a.stake.hdrnMintable ? [{ label: 'HDRN mintable', value: compactHex(a.stake.hdrnMintable) }] : []),
         {
@@ -174,7 +174,7 @@ export function HexSummary({ assets, walletNames, hexStats, endedStakes, history
         <>
           <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
             <HeroStat label="Principal" value={`${formatHex(principal)} HEX`} />
-            <HeroStat label="Interest earned" value={`${formatHex(interest)} HEX`} sub={interestUSD ? formatUSD(interestUSD) : undefined} />
+            <HeroStat label="Interest earned" value={`${formatHex(interest)} HEX`} sub={interestUSD ? privateUSD(interestUSD) : undefined} />
             <HeroStat label="At maturity (est.)" value={`${formatHex(principal + projected)} HEX`} sub="at recent payout rate" />
             <HeroStat label="Average APY" value={formatPct(weightedApy)} sub={`${stakes.length} stake${stakes.length === 1 ? '' : 's'}${hsiCount ? ` · ${hsiCount} HSI${hsiCount === 1 ? '' : 's'}` : ''}`} />
             <HeroStat
@@ -188,7 +188,7 @@ export function HexSummary({ assets, walletNames, hexStats, endedStakes, history
             <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent/10 p-3 text-sm text-ink">
               <span>
                 ⬡ <strong className="tabular-nums">{compactHex(hdrnMintable)} HDRN</strong> mintable from your stakes
-                {hdrnMintableUSD > 0 && <span className="tabular-nums"> (≈ {formatUSD(hdrnMintableUSD)})</span>}
+                {hdrnMintableUSD > 0 && <span className="tabular-nums"> (≈ {privateUSD(hdrnMintableUSD)})</span>}
                 {hsiCount > 0 && <span className="text-accent"> · includes {hsiCount} Hedron HSI{hsiCount === 1 ? '' : 's'}</span>}
               </span>
               <span className="text-xs text-accent">Hedron pays 1,000 HDRN per T-Share per day served. Not counted in your total until minted.</span>

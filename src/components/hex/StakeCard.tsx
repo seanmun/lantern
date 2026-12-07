@@ -4,13 +4,13 @@ import { ReactNode } from 'react';
 import { Asset } from '@/types';
 import { hexDayToDate } from '@/config/hex';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HEX_CHAIN_COLORS } from './colors';
 
 type StakeAsset = Asset & { stake: NonNullable<Asset['stake']> };
 
 const fmtHex = (v: number) =>
-  v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
 const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 const BAR: Record<string, string> = {
@@ -33,7 +33,7 @@ export function StakeCard({ asset, walletName, statusBadge }: { asset: StakeAsse
 
   const served = s.status === 'pending' ? 0 : Math.min(s.stakedDays, s.stakedDays - s.daysRemaining);
   const pct = s.stakedDays > 0 ? Math.min(100, (served / s.stakedDays) * 100) : 0;
-  const usd = (hex: number) => (price !== undefined ? formatUSD(hex * price) : '—');
+  const usd = (hex: number) => (price !== undefined ? privateUSD(hex * price) : '—');
   const net = s.endNow.returnHex - principal;
 
   return (
@@ -92,7 +92,7 @@ export function StakeCard({ asset, walletName, statusBadge }: { asset: StakeAsse
       {/* Details */}
       <div className="mt-auto pt-4">
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-3 text-xs text-muted">
-          <span><span className="text-muted/70">T-Shares</span> {s.tShares.toLocaleString('en-US', { maximumFractionDigits: 3 })}</span>
+          <span><span className="text-muted/70">T-Shares</span> {hideAmount(s.tShares.toLocaleString('en-US', { maximumFractionDigits: 3 }))}</span>
           <span><span className="text-muted/70">APY</span> {s.apy.toLocaleString('en-US', { maximumFractionDigits: 1 })}%</span>
           {s.hdrnMintable ? <span className="text-accent"><span className="text-accent/70">Mint</span> {fmtHex(s.hdrnMintable)} HDRN</span> : null}
         </div>

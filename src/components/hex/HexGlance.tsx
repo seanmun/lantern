@@ -1,7 +1,7 @@
 import { Asset } from '@/types';
 import { HEX_ADDRESS } from '@/config/hex';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 
 /**
  * The HEX page's headline: liquid HEX, staked HEX (principal + interest so
@@ -42,8 +42,8 @@ export function hexTotals(assets: Asset[]): Map<string, HexChainTotals> {
 }
 
 const fmtHex = (v: number) =>
-  v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: 0 });
-const fmtShares = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 1 : 3 });
+  hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
+const fmtShares = (v: number) => hideAmount(v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 1 : 3 }));
 const TICKER: Record<string, string> = { ethereum: 'eHEX', pulsechain: 'pHEX' };
 
 export function HexGlance({ assets }: { assets: Asset[] }) {
@@ -57,14 +57,14 @@ export function HexGlance({ assets }: { assets: Asset[] }) {
     {
       label: 'Liquid HEX',
       value: `${fmtHex(sum('liquidHex'))} HEX`,
-      usd: formatUSD(sum('liquidUSD')),
-      parts: chains.map((c) => `${TICKER[c] ?? chainLabel(c)} ${fmtHex(byChain.get(c)!.liquidHex)} · ${formatUSD(byChain.get(c)!.liquidUSD)}`),
+      usd: privateUSD(sum('liquidUSD')),
+      parts: chains.map((c) => `${TICKER[c] ?? chainLabel(c)} ${fmtHex(byChain.get(c)!.liquidHex)} · ${privateUSD(byChain.get(c)!.liquidUSD)}`),
     },
     {
       label: 'Staked HEX',
       value: `${fmtHex(sum('stakedHex'))} HEX`,
-      usd: formatUSD(sum('stakedUSD')),
-      parts: chains.map((c) => `${TICKER[c] ?? chainLabel(c)} ${fmtHex(byChain.get(c)!.stakedHex)} · ${formatUSD(byChain.get(c)!.stakedUSD)}`),
+      usd: privateUSD(sum('stakedUSD')),
+      parts: chains.map((c) => `${TICKER[c] ?? chainLabel(c)} ${fmtHex(byChain.get(c)!.stakedHex)} · ${privateUSD(byChain.get(c)!.stakedUSD)}`),
     },
     {
       label: 'T-Shares',
@@ -95,7 +95,7 @@ export function HexGlance({ assets }: { assets: Asset[] }) {
       </dl>
       <p className="mt-3 text-[13px] text-muted">
         All HEX together: <span className="font-semibold tabular-nums text-ink">{fmtHex(totalHex)} HEX</span> ·{' '}
-        <span className="font-semibold tabular-nums text-ink">{formatUSD(totalUSD)}</span>
+        <span className="font-semibold tabular-nums text-ink">{privateUSD(totalUSD)}</span>
         {split && ' (eHEX and pHEX each at their own price)'}
       </p>
     </div>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Asset } from '@/types';
 import { hexDayToDate } from '@/config/hex';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HEX_CHAIN_COLORS } from './colors';
 
 type StakeAsset = Asset & { stake: NonNullable<Asset['stake']> };
@@ -27,7 +27,7 @@ interface Bucket {
 }
 
 const compact = (v: number) =>
-  v >= 1e9 ? `${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(0)}k` : v.toFixed(0);
+  hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(0)}k` : v.toFixed(0));
 
 /** HEX a stake returns at its end: principal + interest (projected if still running). */
 function payoutAtEnd(a: StakeAsset): number {
@@ -100,7 +100,7 @@ export function MaturityCalendar({ stakes, hexPrices }: MaturityCalendarProps) {
   const toUnit = (chain: string, hex: number) => (unit === 'hex' ? hex : hex * (hexPrices[chain] ?? 0));
   const total = (b: Bucket) => chains.reduce((sum, c) => sum + toUnit(c, b.hex[c] ?? 0), 0);
   const max = Math.max(1, ...columns.map(total));
-  const fmtUnit = (v: number) => (unit === 'hex' ? `${compact(v)} HEX` : formatUSD(v));
+  const fmtUnit = (v: number) => (unit === 'hex' ? `${compact(v)} HEX` : privateUSD(v));
   const peak = columns.reduce((best, b) => (total(b) > total(best) ? b : best), columns[0]);
   const hovered = columns.find((b) => b.key === hover);
 
@@ -205,7 +205,7 @@ export function MaturityCalendar({ stakes, hexPrices }: MaturityCalendarProps) {
                   <span className="h-0.5 w-3 rounded" style={{ background: HEX_CHAIN_COLORS[c] }} />
                   <span className="font-semibold tabular-nums text-ink">{compact(hovered.hex[c])} HEX</span>
                 </span>
-                <span className="tabular-nums text-muted">{hexPrices[c] != null ? formatUSD(hovered.hex[c] * hexPrices[c]!) : chainLabel(c)}</span>
+                <span className="tabular-nums text-muted">{hexPrices[c] != null ? privateUSD(hovered.hex[c] * hexPrices[c]!) : chainLabel(c)}</span>
               </div>
             ))}
             {hovered.count === 0 && <div className="text-muted">Nothing unlocks</div>}

@@ -5,13 +5,13 @@ import { useMemo } from 'react';
 import { usePortfolioContext } from '@/components/app/PortfolioProvider';
 import { NoWallets, PageHeader } from '@/components/app/AppShell';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HarvestEvent, harvestEvents, harvestPeriods, harvestTotals } from '@/utils/harvest';
 import { buildIcs, CalendarEvent, downloadFile } from '@/utils/ics';
 import { LanternLoader } from '@/components/ui/LanternLoader';
 
 const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const fmtAmount = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n.toLocaleString('en-US', { maximumFractionDigits: n >= 100 ? 0 : 2 }));
+const fmtAmount = (n: number) => hideAmount(n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n.toLocaleString('en-US', { maximumFractionDigits: n >= 100 ? 0 : 2 }));
 
 const KIND_DOT: Record<HarvestEvent['kind'], string> = {
   'hex-stake': 'bg-accent',
@@ -42,7 +42,7 @@ export default function HarvestPage() {
         uid: `${e.id}@lantern`,
         title: e.title,
         date: e.date,
-        description: `${e.detail} About ${fmtAmount(e.amount)} ${e.symbol}${e.valueUSD ? ` (${formatUSD(e.valueUSD)} at today's prices)` : ''}. ${chainLabel(e.chain)}, wallet ${e.walletAddress}.`,
+        description: `${e.detail} About ${fmtAmount(e.amount)} ${e.symbol}${e.valueUSD ? ` (${privateUSD(e.valueUSD)} at today's prices)` : ''}. ${chainLabel(e.chain)}, wallet ${e.walletAddress}.`,
         alarmDaysBefore: e.kind === 'pool-cycle' ? undefined : 3,
       }));
     downloadFile('lantern-harvest.ics', buildIcs(cal));
@@ -81,7 +81,7 @@ export default function HarvestPage() {
             ].map((t) => (
               <div key={t.label} className="rounded-3xl border border-line bg-surface p-5">
                 <div className="text-[13px] font-semibold text-muted">{t.label}</div>
-                <div className="mt-1 text-2xl font-extrabold tabular-nums text-ink sm:text-3xl">{formatUSD(t.value)}</div>
+                <div className="mt-1 text-2xl font-extrabold tabular-nums text-ink sm:text-3xl">{privateUSD(t.value)}</div>
               </div>
             ))}
           </div>
@@ -98,7 +98,7 @@ export default function HarvestPage() {
               <section key={p.key} aria-labelledby={`h-${p.key}`}>
                 <div className="mb-2 flex items-baseline justify-between gap-3">
                   <h2 id={`h-${p.key}`} className={`text-xl font-extrabold tracking-tight ${p.key === 'ready' ? 'text-good' : 'text-ink'}`}>{p.label}</h2>
-                  {p.valueUSD > 0 && <span className="font-bold tabular-nums text-muted">{formatUSD(p.valueUSD)}</span>}
+                  {p.valueUSD > 0 && <span className="font-bold tabular-nums text-muted">{privateUSD(p.valueUSD)}</span>}
                 </div>
                 {rows}
               </section>
@@ -110,7 +110,7 @@ export default function HarvestPage() {
                     <span className="text-[13px] text-muted">{p.events.length} item{p.events.length === 1 ? '' : 's'}</span>
                   </span>
                   <span className="flex items-center gap-3">
-                    {p.valueUSD > 0 && <span className="font-bold tabular-nums text-muted">{formatUSD(p.valueUSD)}</span>}
+                    {p.valueUSD > 0 && <span className="font-bold tabular-nums text-muted">{privateUSD(p.valueUSD)}</span>}
                     <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">›</span>
                   </span>
                 </summary>
@@ -147,7 +147,7 @@ function EventRow({ e, walletName }: { e: HarvestEvent; walletName: (address: st
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <div className={`font-bold tabular-nums ${e.counts ? 'text-ink' : 'text-muted'}`}>{e.valueUSD !== null ? formatUSD(e.valueUSD) : '—'}</div>
+        <div className={`font-bold tabular-nums ${e.counts ? 'text-ink' : 'text-muted'}`}>{e.valueUSD !== null ? privateUSD(e.valueUSD) : '—'}</div>
         <div className="text-[13px] tabular-nums text-muted">{fmtAmount(e.amount)} {e.symbol}</div>
       </div>
     </li>

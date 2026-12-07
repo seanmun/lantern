@@ -3,7 +3,7 @@
 import { KeyboardEvent, useState } from 'react';
 import { Wallet } from '@/types';
 import { shortAddress } from '@/utils/address';
-import { formatUSD } from '@/utils/prices';
+import { privateUSD } from '@/utils/blind';
 import { PrivacyBadge } from './PrivacyBadge';
 import { LanternLoader } from '@/components/ui/LanternLoader';
 
@@ -136,7 +136,7 @@ function WalletCard({ wallet, total, isLoading, nftCount, otherWallets, onRename
           <PrivacyBadge wallet={wallet} valueUSD={total} nftCount={nftCount} ready={!isLoading} otherWallets={otherWallets} />
         </span>
         <span className="text-lg font-bold text-ink">
-          {isLoading ? <LanternLoader inline size={18} label="Loading…" className="text-sm font-normal" /> : formatUSD(total)}
+          {isLoading ? <LanternLoader inline size={18} label="Loading…" className="text-sm font-normal" /> : privateUSD(total)}
         </span>
       </div>
     </li>

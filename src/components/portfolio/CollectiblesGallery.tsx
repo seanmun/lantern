@@ -5,6 +5,7 @@ import { Asset } from '@/types';
 import { CHAIN_DISPLAY } from '@/config/chainDisplay';
 import { NFTCard } from '@/components/ui/NFTDisplay';
 import { formatUSD } from '@/utils/prices';
+import { privateUSD } from '@/utils/blind';
 
 interface GalleryProps {
   assets: Asset[];
@@ -84,7 +85,7 @@ export function CollectiblesGallery({ assets, isFeatured, onFeaturedChange, onRe
   return (
     <section className="space-y-6">
       <div>
-        {totalFloor > 0 && <p className="text-lg font-bold tabular-nums text-ink">{formatUSD(totalFloor)} at floor prices</p>}
+        {totalFloor > 0 && <p className="text-lg font-bold tabular-nums text-ink">{privateUSD(totalFloor)} at floor prices</p>}
         <p className="mt-1 text-sm text-muted">
           Checked pieces hang in the dashboard frame · {assets.filter((a) => (a.type === 'nft' || a.type === 'ordinal') && isFeatured(a)).length} in frame
           {featuredCustomized && (
@@ -118,7 +119,7 @@ function ChainGallery({ title, assets }: { title: string; assets: Asset[] }) {
         <h3 className="text-2xl font-extrabold tracking-tight text-ink">{title}</h3>
         <span className="text-sm text-muted">
           {itemCount.toLocaleString()} items · {groups.length} collection{groups.length === 1 ? '' : 's'}
-          {value > 0 && ` · ${formatUSD(value)} at floor`}
+          {value > 0 && ` · ${privateUSD(value)} at floor`}
         </span>
       </div>
 
@@ -173,7 +174,7 @@ function CollectionBlock({ group, compact = false }: { group: CollectionGroup; c
         <div className="text-right text-sm">
           {group.valueUSD !== undefined ? (
             <>
-              <span className="font-semibold tabular-nums text-ink">{formatUSD(group.valueUSD)}</span>
+              <span className="font-semibold tabular-nums text-ink">{privateUSD(group.valueUSD)}</span>
               <span className="ml-2 text-muted">floor {formatUSD(group.floorUSD ?? 0)}</span>
             </>
           ) : (

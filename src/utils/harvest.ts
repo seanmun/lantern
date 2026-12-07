@@ -1,5 +1,6 @@
 import { Asset } from '@/types';
 import { hexDayToDate } from '@/config/hex';
+import { hideAmount } from '@/utils/blind';
 
 /**
  * The harvest calendar: everything in the portfolio with a known future date,
@@ -70,7 +71,7 @@ export function harvestEvents(assets: Asset[], prices: HarvestPrices, now = Date
           title: matured ? `${label} is ready to end` : `${label} ends`,
           detail: matured
             ? `End it within ${s.graceDaysLeft ?? GRACE_DAYS} day${(s.graceDaysLeft ?? GRACE_DAYS) === 1 ? '' : 's'} to avoid the late penalty.`
-            : `${Math.round(principal).toLocaleString('en-US')} HEX principal + about ${Math.round(s.projectedInterestHex).toLocaleString('en-US')} HEX interest, at the recent payout rate.`,
+            : `${hideAmount(Math.round(principal).toLocaleString('en-US'))} HEX principal + about ${hideAmount(Math.round(s.projectedInterestHex).toLocaleString('en-US'))} HEX interest, at the recent payout rate.`,
           amount: payout, symbol: 'HEX', valueUSD: price ? payout * price : null,
           urgentBy: matured ? new Date(end.getTime() + GRACE_DAYS * DAY_MS) : undefined, counts: true,
         });

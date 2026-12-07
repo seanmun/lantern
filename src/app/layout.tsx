@@ -30,7 +30,7 @@ export default function RootLayout({
     <html lang="en" data-theme="dark" className={manrope.variable} suppressHydrationWarning>
       <head>
         {/* Apply a saved light/dark choice before first paint (dark is the default) */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('lantern.theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('lantern.theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('lantern.blind')=='on')document.documentElement.dataset.blind='on'}catch(e){}" }} />
       </head>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <ErrorBoundary>

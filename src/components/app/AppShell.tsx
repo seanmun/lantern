@@ -9,6 +9,7 @@ import { downloadFile } from '@/utils/ics';
 import { SITE } from '@/config/site';
 import { LanternMark } from './LanternMark';
 import { ThemeToggle, useTheme } from './ThemeToggle';
+import { BlindToggle, useBlind } from './BlindToggle';
 import { LanternLight } from './LanternLight';
 import { SyncAgent } from './SyncAgent';
 import { dayChange } from '@/utils/dayChange';
@@ -99,6 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const theme = useTheme();
+  const blind = useBlind();
   const { wallets, assets, isLoading, lastUpdated, refresh, walletNames } = usePortfolioContext();
 
   // Close the "More" sheet on navigation
@@ -204,13 +206,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Icon name="refresh" className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                 <span className="hidden sm:inline">Refresh</span>
               </button>
+              <BlindToggle />
             </div>
           )}
           <span className={wallets.length > 0 ? '' : 'ml-auto'}><ThemeToggle /></span>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      {/* Remounted when blind mode changes, so every amount is formatted again */}
+      <main key={blind ? 'blind' : 'open'} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
 
       <footer className="mx-auto mt-8 w-full max-w-7xl border-t border-line px-4 py-6 text-sm text-muted sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">

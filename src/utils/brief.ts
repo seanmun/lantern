@@ -1,15 +1,15 @@
 import { Asset } from '@/types';
 import { Holding } from '@/utils/holdings';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 
 /**
  * The morning brief: a few plain sentences on what changed and what needs
  * attention, most important first. Every line comes from portfolio data.
  */
 
-const compact = (v: number) =>
-  v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${(v / 1e3).toFixed(0)}k` : v.toLocaleString('en-US', { maximumFractionDigits: 0 });
-const money = (v: number) => (Math.abs(v) >= 1000 ? `$${compact(Math.abs(v))}` : formatUSD(Math.abs(v)));
+const compact = (v: number) => hideAmount(
+  v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${(v / 1e3).toFixed(0)}k` : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
+const money = (v: number) => (Math.abs(v) >= 1000 ? `$${compact(Math.abs(v))}` : privateUSD(Math.abs(v)));
 
 export interface BriefInput {
   assets: Asset[];

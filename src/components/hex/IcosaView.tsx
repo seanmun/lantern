@@ -2,7 +2,7 @@
 
 import { Asset, IcosaStakeInfo } from '@/types';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HEX_CHAIN_COLORS } from './colors';
 import { TokenLogo } from '@/components/ui/TokenLogo';
 import { logoUrl } from '@/utils/logos';
@@ -17,7 +17,7 @@ const POOLS: { key: IcosaStakeInfo['pool']; label: string; earns: string }[] = [
 type IcosaAsset = Asset & { icosa: IcosaStakeInfo };
 
 const fmt = (v: number) =>
-  v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 0 : 2 });
+  hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 0 : 2 }));
 
 interface Amount { symbol: string; amount: number; usd: number | null }
 
@@ -55,12 +55,12 @@ export function IcosaView({ assets }: { assets: Asset[] }) {
         <div className="flex items-center gap-4 sm:gap-6">
           <div>
             <div className="text-xs font-medium uppercase tracking-wide text-muted">Staked</div>
-            <div className="text-2xl font-bold tabular-nums text-ink sm:text-3xl">{formatUSD(stakedUSD)}</div>
+            <div className="text-2xl font-bold tabular-nums text-ink sm:text-3xl">{privateUSD(stakedUSD)}</div>
           </div>
           <div className="text-2xl text-muted/50" aria-hidden>+</div>
           <div>
             <div className="text-xs font-medium uppercase tracking-wide text-muted">Earned so far</div>
-            <div className="text-2xl font-bold tabular-nums text-accent sm:text-3xl">{formatUSD(earnedUSD)}</div>
+            <div className="text-2xl font-bold tabular-nums text-accent sm:text-3xl">{privateUSD(earnedUSD)}</div>
           </div>
         </div>
         <p className="w-full text-[11px] text-muted sm:ml-auto sm:w-auto sm:max-w-xs sm:text-right">
@@ -116,7 +116,7 @@ function PoolRow({ pool, assets }: { pool: (typeof POOLS)[number]; assets: Icosa
           <span className="font-bold text-ink">{pool.key === 'NFT' ? `${nftCount} WAATSA` : pool.label}</span>
           <span className="text-xs text-muted">{pool.key === 'NFT' ? `NFT stake${nftCount === 1 ? '' : 's'} · ` : ''}{pool.earns}</span>
         </div>
-        <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{value > 0 ? formatUSD(value) : '—'}</span>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{value > 0 ? privateUSD(value) : '—'}</span>
       </div>
       <dl className="mt-1 space-y-0.5 text-sm">
         {principal.length > 0 && (

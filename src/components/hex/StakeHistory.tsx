@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { EndedStake } from '@/types';
 import { hexDayToDate } from '@/config/hex';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HEX_CHAIN_COLORS } from './colors';
 
 interface StakeHistoryProps {
@@ -16,6 +16,7 @@ interface StakeHistoryProps {
 
 const ROWS_COLLAPSED = 10;
 const fmt = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+const amt = (v: number) => hideAmount(fmt(v)); // a HEX amount of yours
 const fmtDate = (day: number) =>
   hexDayToDate(day).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -50,9 +51,9 @@ export function StakeHistory({ stakes, unavailable, walletName, hexPrices }: Sta
         <>
           <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="Stakes ended" value={fmt(stakes.length)} sub={`${counts.full} full · ${counts.early} early · ${counts.late} late`} />
-            <Stat label="HEX staked" value={`${fmt(principal)} HEX`} />
-            <Stat label="Net earned" value={`${net >= 0 ? '+' : '−'}${fmt(Math.abs(net))} HEX`} sub={hexPrices.pulsechain != null ? `≈ ${formatUSD(netUSD)} at today's prices` : undefined} />
-            <Stat label="Penalties paid" value={`${fmt(penalties)} HEX`} sub={gross > 0 ? `${((penalties / gross) * 100).toFixed(1)}% of principal + payout` : undefined} />
+            <Stat label="HEX staked" value={`${amt(principal)} HEX`} />
+            <Stat label="Net earned" value={`${net >= 0 ? '+' : '−'}${amt(Math.abs(net))} HEX`} sub={hexPrices.pulsechain != null ? `≈ ${privateUSD(netUSD)} at today's prices` : undefined} />
+            <Stat label="Penalties paid" value={`${amt(penalties)} HEX`} sub={gross > 0 ? `${((penalties / gross) * 100).toFixed(1)}% of principal + payout` : undefined} />
           </dl>
 
           <div className="overflow-x-auto">
@@ -83,12 +84,12 @@ export function StakeHistory({ stakes, unavailable, walletName, hexPrices }: Sta
                           {chainLabel(x.chain)}{x.preFork ? ' · before fork' : ''} · {walletName(x.walletAddress)}
                         </div>
                       </td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{fmt(x.stakedHex)}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">{amt(x.stakedHex)}</td>
                       <td className="py-2 pr-4 text-right tabular-nums">{fmt(x.servedDays)} / {fmt(x.stakedDays)}d</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{fmt(x.payoutHex)}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{x.penaltyHex > 0 ? `−${fmt(x.penaltyHex)}` : '—'}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">{amt(x.payoutHex)}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">{x.penaltyHex > 0 ? `−${amt(x.penaltyHex)}` : '—'}</td>
                       <td className={`py-2 pr-4 text-right font-semibold tabular-nums ${x.returnHex < x.stakedHex ? 'text-bad' : 'text-ink'}`}>
-                        {fmt(x.returnHex)}
+                        {amt(x.returnHex)}
                       </td>
                       <td className="py-2 pr-4"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${o.className}`}>{o.label}</span></td>
                       <td className="py-2 text-right text-muted">{fmtDate(x.endedDay)}</td>

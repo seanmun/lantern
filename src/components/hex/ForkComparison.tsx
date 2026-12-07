@@ -4,10 +4,11 @@ import { Asset } from '@/types';
 import { HEX_ADDRESS } from '@/config/hex';
 import { chainLabel } from '@/config/chainDisplay';
 import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HEX_CHAIN_COLORS } from './colors';
 
 const HEX_CHAINS = ['ethereum', 'pulsechain'];
-const fmt = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+const fmt = (v: number) => hideAmount(v.toLocaleString('en-US', { maximumFractionDigits: 0 })); // your HEX amounts
 
 interface ChainHex {
   liquid: number;
@@ -63,7 +64,7 @@ export function ForkComparison({ assets, hexPrices }: { assets: Asset[]; hexPric
                 </span>
                 <span className="text-xs tabular-nums text-muted">{x.price != null ? `${formatUSD(x.price)} / HEX` : ''}</span>
               </div>
-              <div className="text-2xl font-bold tabular-nums text-ink">{formatUSD(x.value)}</div>
+              <div className="text-2xl font-bold tabular-nums text-ink">{privateUSD(x.value)}</div>
               <div className="text-sm tabular-nums text-muted">{fmt(totalHex(x))} HEX</div>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
                 <div><dt className="text-muted">Liquid</dt><dd className="font-semibold tabular-nums text-ink">{fmt(x.liquid)}</dd></div>

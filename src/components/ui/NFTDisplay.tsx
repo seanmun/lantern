@@ -2,7 +2,7 @@
 
 import { Asset, HexStakeInfo } from '@/types';
 import { useState } from 'react';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { TokenLogo } from './TokenLogo';
 import { logoUrl } from '@/utils/logos';
 import { LanternMark } from '@/components/app/LanternMark';
@@ -28,7 +28,7 @@ function shortTokenId(id: string): string {
 }
 
 function formatAmount(value: string): string {
-  return Number(value).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return hideAmount(Number(value).toLocaleString('en-US', { maximumFractionDigits: 4 }));
 }
 
 function StakeProgress({ lockedDay, stakedDays, endDate, daysRemaining }: Pick<HexStakeInfo, 'lockedDay' | 'stakedDays' | 'endDate' | 'daysRemaining'>) {
@@ -330,7 +330,7 @@ export function AssetWithNFT({ asset, showNFTPreview = true }: AssetWithNFTProps
           <p className="mt-1 break-words text-sm text-muted">
             {asset.type === 'stake' ? 'Principal' : 'Balance'}: {formatAmount(asset.balanceFormatted)} {asset.symbol}
             {asset.valueUSD !== undefined && (
-              <span className="ml-2 font-medium text-ink">{formatUSD(asset.valueUSD)}</span>
+              <span className="ml-2 font-medium text-ink">{privateUSD(asset.valueUSD)}</span>
             )}
           </p>
 
@@ -345,7 +345,7 @@ export function AssetWithNFT({ asset, showNFTPreview = true }: AssetWithNFTProps
             <div className="mt-2 space-y-1 text-xs text-muted">
               <p>
                 Backing: {formatAmount(String(asset.pool.backingHex))} HEX
-                {asset.pool.backingValueUSD !== undefined && ` (${formatUSD(asset.pool.backingValueUSD)})`}
+                {asset.pool.backingValueUSD !== undefined && ` (${privateUSD(asset.pool.backingValueUSD)})`}
                 {asset.valueUSD !== undefined && asset.pool.backingValueUSD ? (
                   <span className="ml-1 font-medium text-ink/85">
                     · trades at {((asset.valueUSD / asset.pool.backingValueUSD) * 100).toFixed(0)}% of backing

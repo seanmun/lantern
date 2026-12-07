@@ -8,6 +8,7 @@ import { groupHoldings } from '@/utils/holdings';
 import { tokenKey } from '@/hooks/useHiddenTokens';
 import { TokenRiskReport } from '@/hooks/useTokenRisk';
 import { formatUSD } from '@/utils/prices';
+import { MASK, isBlind, privateUSD } from '@/utils/blind';
 import { TokenLogo } from '@/components/ui/TokenLogo';
 
 interface HoldingsProps {
@@ -45,6 +46,7 @@ const CHAIN_DOT: Record<string, string> = {
 };
 
 function formatAmount(value: number): string {
+  if (isBlind()) return MASK;
   if (value > 0 && value < 0.000001) return '<0.000001';
   const digits = value >= 1000 ? 0 : value >= 1 ? 4 : 6;
   return value.toLocaleString('en-US', { maximumFractionDigits: digits });
@@ -90,7 +92,7 @@ export function Holdings({ assets, walletNames, hiddenAssets, hiddenKeys, onHide
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-bold text-ink">{compact ? 'Top holdings' : 'All holdings'}</h2>
         <span className="text-sm text-muted">
-          {holdings.length} assets across all wallets · {formatUSD(total)}
+          {holdings.length} assets across all wallets · {privateUSD(total)}
         </span>
       </div>
 
@@ -151,7 +153,7 @@ export function Holdings({ assets, walletNames, hiddenAssets, hiddenKeys, onHide
                       {h.priceUSD !== undefined ? formatUSD(h.priceUSD) : '—'}
                       {h.blendedPrice && <div className="text-[10px] uppercase tracking-wide text-muted/70" title="Parts trade at different prices; this is total value ÷ total balance">avg</div>}
                     </td>
-                    <td className="py-2.5 pr-4 text-right font-semibold tabular-nums text-ink">{h.valueUSD !== undefined ? formatUSD(h.valueUSD) : '—'}</td>
+                    <td className="py-2.5 pr-4 text-right font-semibold tabular-nums text-ink">{h.valueUSD !== undefined ? privateUSD(h.valueUSD) : '—'}</td>
                     <td className="py-2.5">
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
@@ -212,7 +214,7 @@ export function Holdings({ assets, walletNames, hiddenAssets, hiddenKeys, onHide
                         {a.valueUSD !== undefined && amount > 0 ? formatUSD(a.valueUSD / amount) : '—'}
                       </td>
                       <td className="py-1.5 pr-4 text-right tabular-nums text-ink/85">
-                        {a.valueUSD === undefined ? '—' : a.valueUSD > 0 && a.valueUSD < 0.01 ? '<$0.01' : formatUSD(a.valueUSD)}
+                        {a.valueUSD === undefined ? '—' : a.valueUSD > 0 && a.valueUSD < 0.01 && !isBlind() ? '<$0.01' : privateUSD(a.valueUSD)}
                       </td>
                       <td />
                     </tr>
@@ -226,7 +228,7 @@ export function Holdings({ assets, walletNames, hiddenAssets, hiddenKeys, onHide
               <td className="py-2.5 pr-4 font-semibold text-ink">Total</td>
               <td />
               <td />
-              <td className="py-2.5 pr-4 text-right font-bold tabular-nums text-ink">{formatUSD(total)}</td>
+              <td className="py-2.5 pr-4 text-right font-bold tabular-nums text-ink">{privateUSD(total)}</td>
               <td />
             </tr>
           </tfoot>
@@ -272,7 +274,7 @@ export function Holdings({ assets, walletNames, hiddenAssets, hiddenKeys, onHide
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate">
                   <span className="font-medium text-ink">{h.label}</span>
-                  <span className="ml-2 text-xs text-muted">{chainLabel(h.chain)}{h.valueUSD > 0 && ` · claims ${formatUSD(h.valueUSD)}`}</span>
+                  <span className="ml-2 text-xs text-muted">{chainLabel(h.chain)}{h.valueUSD > 0 && ` · claims ${privateUSD(h.valueUSD)}`}</span>
                 </span>
                 <button onClick={() => onTrust(h.key)} className="shrink-0 text-xs font-medium text-accent hover:text-ink">
                   Trust (show anyway)
@@ -294,7 +296,7 @@ export function Holdings({ assets, walletNames, hiddenAssets, hiddenKeys, onHide
             <li key={h.key} className="flex items-center justify-between gap-3 px-4 py-2">
               <span className="min-w-0 truncate">
                 <span className="font-medium text-ink">{h.label}</span>
-                <span className="ml-2 text-xs text-muted">{chainLabel(h.chain)}{h.valueUSD > 0 && ` · claims ${formatUSD(h.valueUSD)}`}</span>
+                <span className="ml-2 text-xs text-muted">{chainLabel(h.chain)}{h.valueUSD > 0 && ` · claims ${privateUSD(h.valueUSD)}`}</span>
               </span>
               <button onClick={() => onUnhide(h.key)} className="shrink-0 text-xs font-medium text-accent hover:text-ink">
                 Unhide

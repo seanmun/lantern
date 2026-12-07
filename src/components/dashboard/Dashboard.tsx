@@ -5,7 +5,7 @@ import { PointerEvent, useMemo, useRef, useState } from 'react';
 import { Asset } from '@/types';
 import { chainLabel } from '@/config/chainDisplay';
 import { Holding, groupHoldings } from '@/utils/holdings';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { morningBrief } from '@/utils/brief';
 import { dayChange } from '@/utils/dayChange';
 import { HistoryRange, PortfolioPoint, priceKeyOf, usePortfolioHistory } from '@/hooks/usePortfolioHistory';
@@ -33,7 +33,7 @@ const UP = 'var(--color-up)';
 const DOWN = 'var(--color-down)';
 const RAIL_ROWS = 8;
 
-const signed = (v: number) => `${v >= 0 ? '+' : '−'}${formatUSD(Math.abs(v))}`;
+const signed = (v: number) => `${v >= 0 ? '+' : '−'}${privateUSD(Math.abs(v))}`;
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v) >= 10 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(2)}%`;
 
 /** Featured pieces for the frame, best floors first. */
@@ -47,7 +47,7 @@ function pickArtworks(assets: Asset[], isFeatured: (a: Asset) => boolean): Artwo
         id: a.id,
         title: generic ? a.collectionName! : a.name,
         subtitle: (generic ? [a.name, chainLabel(a.chain)] : [a.collectionName, chainLabel(a.chain)]).filter(Boolean).join(' · '),
-        detail: floor > 0 ? `Floor ${formatUSD(floor)}` : undefined,
+        detail: floor > 0 ? `Floor ${privateUSD(floor)}` : undefined,
         imageUrl: a.imageUrl!,
         live: a.type === 'ordinal' && /html|svg|javascript|text\/plain|json/i.test(a.contentType ?? ''),
         pixelated: a.type === 'ordinal',
@@ -97,7 +97,7 @@ export function Dashboard({ assets, isLoading, isFeatured, autoHiddenCount }: Da
           {/* Hero: the number and the brief, with the framed collectibles beside them */}
           <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
           <div className="min-w-0 flex-[1_1_340px]">
-          <div className="text-5xl font-extrabold tracking-tight tabular-nums text-ink sm:text-7xl">{formatUSD(value)}</div>
+          <div className="text-5xl font-extrabold tracking-tight tabular-nums text-ink sm:text-7xl">{privateUSD(value)}</div>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 text-base font-semibold sm:text-lg">
             {change ? (
               <span style={{ color: rising ? UP : DOWN }} className="tabular-nums">{signed(change.delta)} ({pct(change.pct)})</span>
@@ -207,7 +207,7 @@ function ValueChart({ points, color, loading, hover, onHover }: {
       preserveAspectRatio="none"
       className="mt-6 block h-[220px] w-full touch-none sm:h-[280px]"
       role="img"
-      aria-label={`Portfolio value from ${formatUSD(points[0].value)} to ${formatUSD(points[points.length - 1].value)}`}
+      aria-label={`Portfolio value from ${privateUSD(points[0].value)} to ${privateUSD(points[points.length - 1].value)}`}
       onPointerMove={move}
       onPointerDown={move}
       onPointerLeave={() => onHover(null)}
@@ -236,7 +236,7 @@ function Earning({ assets }: { assets: Asset[] }) {
   const active = stakes.filter((a) => a.stake!.status === 'active').sort((a, b) => a.stake!.daysRemaining - b.stake!.daysRemaining);
   const next = active[0]?.stake;
   const interest = stakes.reduce((s, a) => s + a.stake!.interestHex, 0);
-  const hexFmt = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
+  const hexFmt = (v: number) => hideAmount(v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v.toLocaleString('en-US', { maximumFractionDigits: 0 }));
 
   return (
     <section aria-labelledby="earning-h">
@@ -246,7 +246,7 @@ function Earning({ assets }: { assets: Asset[] }) {
           <EarnCard
             href="/hex"
             title={`HEX stakes · ${stakes.length}`}
-            value={formatUSD(sum(stakes))}
+            value={privateUSD(sum(stakes))}
             gain={`+${hexFmt(interest)} HEX interest so far`}
             progress={next ? (1 - next.daysRemaining / Math.max(1, next.stakedDays)) * 100 : 100}
             note={next ? `Next ends in ${next.daysRemaining.toLocaleString()} days` : 'All stakes have matured'}
@@ -256,7 +256,7 @@ function Earning({ assets }: { assets: Asset[] }) {
           <EarnCard
             href="/hex"
             title="Maximus perps"
-            value={formatUSD(sum(pools))}
+            value={privateUSD(sum(pools))}
             gain={`${pools.length} pool position${pools.length === 1 ? '' : 's'}`}
             note="Redeem their HEX backing at cycle end"
           />
@@ -265,7 +265,7 @@ function Earning({ assets }: { assets: Asset[] }) {
           <EarnCard
             href="/hex"
             title="Hedron & Icosa"
-            value={icosa.length ? formatUSD(sum(icosa)) : '—'}
+            value={icosa.length ? privateUSD(sum(icosa)) : '—'}
             gain={hdrn > 0 ? `${hexFmt(hdrn)} HDRN ready to mint` : `${icosa.filter((a) => a.icosa!.role === 'principal').length} Icosa stakes`}
             note={icosa.some((a) => a.icosa!.daysUntilMature > 0) ? 'Some stakes still in their minimum period' : 'Penalty-free now'}
           />
@@ -354,7 +354,7 @@ function AllocationBar({ rows, total }: { rows: Holding[]; total: number }) {
       {hovered && (
         <div role="tooltip" className="pointer-events-none absolute -top-9 left-5 z-10 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs shadow-lg">
           <span className="font-bold text-ink">{hovered.label}</span>
-          <span className="ml-2 tabular-nums text-muted">{share(hovered.value)} · {formatUSD(hovered.value)}</span>
+          <span className="ml-2 tabular-nums text-muted">{share(hovered.value)} · {privateUSD(hovered.value)}</span>
         </div>
       )}
     </div>
@@ -380,9 +380,9 @@ function AssetRow({ h, color, perKey, showChain }: { h: Holding; color: string; 
   const key = main ? priceKeyOf(main.asset)?.key : undefined;
   const series = key ? perKey.get(key) : undefined;
   const spark = series && series.length > 1 ? sparkPath(series.map(([, v]) => v)) : null;
-  const qty = h.balance >= 1e12 ? `${(h.balance / 1e12).toFixed(2)}T` : h.balance >= 1e9 ? `${(h.balance / 1e9).toFixed(2)}B` : h.balance >= 1e6 ? `${(h.balance / 1e6).toFixed(2)}M`
-    : h.balance.toLocaleString('en-US', { maximumFractionDigits: h.balance >= 100 ? 0 : 4 });
-  const amount = h.kind === 'collectibles' ? `${h.balance} items` : `${qty} ${h.symbol}${showChain && h.chains.length === 1 ? ` · ${chainLabel(h.chains[0])}` : ''}`;
+  const qty = hideAmount(h.balance >= 1e12 ? `${(h.balance / 1e12).toFixed(2)}T` : h.balance >= 1e9 ? `${(h.balance / 1e9).toFixed(2)}B` : h.balance >= 1e6 ? `${(h.balance / 1e6).toFixed(2)}M`
+    : h.balance.toLocaleString('en-US', { maximumFractionDigits: h.balance >= 100 ? 0 : 4 }));
+  const amount = h.kind === 'collectibles' ? `${hideAmount(String(h.balance))} items` : `${qty} ${h.symbol}${showChain && h.chains.length === 1 ? ` · ${chainLabel(h.chains[0])}` : ''}`;
 
   return (
     <li className="border-t border-line">
@@ -404,7 +404,7 @@ function AssetRow({ h, color, perKey, showChain }: { h: Holding; color: string; 
           </svg>
         )}
         <span className="min-w-[88px] shrink-0 text-right">
-          <span className="block text-[15px] font-bold tabular-nums text-ink">{formatUSD(h.valueUSD ?? 0)}</span>
+          <span className="block text-[15px] font-bold tabular-nums text-ink">{privateUSD(h.valueUSD ?? 0)}</span>
           {change !== null && (
             <span
               className="mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-bold tabular-nums"

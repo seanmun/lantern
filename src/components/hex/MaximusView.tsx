@@ -3,7 +3,7 @@
 import { Asset } from '@/types';
 import { BRIDGED_MAXIMUS, MAXIMUS_POOLS, MAXIMUS_TEAM_ADDRESS, hexDayToDate } from '@/config/hex';
 import { chainLabel } from '@/config/chainDisplay';
-import { formatUSD } from '@/utils/prices';
+import { hideAmount, privateUSD } from '@/utils/blind';
 import { HexStatsWithPrice } from '@/hooks/useHexStats';
 import { PoolWithPrice, useMaximusPools } from '@/hooks/useMaximusPools';
 import { HEX_CHAIN_COLORS } from './colors';
@@ -18,6 +18,7 @@ const COLUMNS = ['pulsechain', 'ethereum'] as const;
 
 const fmt = (v: number, digits = 0) =>
   v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString('en-US', { maximumFractionDigits: digits });
+const amt = (v: number, digits = 0) => hideAmount(fmt(v, digits)); // a token amount of yours
 const fmtDate = (day: number) => hexDayToDate(day).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 interface Holding {
@@ -126,13 +127,13 @@ export function MaximusView({ assets, hexStats }: MaximusViewProps) {
         <div className="flex items-center gap-4 sm:gap-6">
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">Worth now</div>
-          <div className="text-2xl font-bold tabular-nums text-ink sm:text-3xl">{formatUSD(nowUSD)}</div>
+          <div className="text-2xl font-bold tabular-nums text-ink sm:text-3xl">{privateUSD(nowUSD)}</div>
         </div>
         <div className="text-2xl text-accent/60" aria-hidden>→</div>
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">Est. at cycle ends</div>
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-2xl font-bold tabular-nums text-accent sm:text-3xl">{formatUSD(endUSD)}</span>
+            <span className="text-2xl font-bold tabular-nums text-accent sm:text-3xl">{privateUSD(endUSD)}</span>
             {growth !== null && Math.abs(growth) >= 0.5 && (
               <span className={`text-sm font-semibold ${growth >= 0 ? 'text-good' : 'text-muted'}`}>
                 {growth >= 0 ? '+' : ''}{growth.toFixed(0)}%
@@ -182,8 +183,8 @@ export function MaximusView({ assets, hexStats }: MaximusViewProps) {
 function PerpRow({ row: r, showRewards }: { row: PerpRow; showRewards: boolean }) {
   const progress = Math.min(100, Math.max(0, (1 - r.pool.daysRemaining / r.pool.cycleDays) * 100));
   const notes = [
-    r.bridged > 0 && `${fmt(r.bridged, 2)} bridged`,
-    showRewards && `${fmt(r.rewards, 2)} unclaimed TEAM rewards`,
+    r.bridged > 0 && `${amt(r.bridged, 2)} bridged`,
+    showRewards && `${amt(r.rewards, 2)} unclaimed TEAM rewards`,
   ].filter(Boolean);
   return (
     <li className="py-3">
@@ -191,15 +192,15 @@ function PerpRow({ row: r, showRewards }: { row: PerpRow; showRewards: boolean }
         <div className="flex min-w-0 items-center gap-2">
           <TokenLogo src={`/api/logos/${r.pool.chain}/${r.pool.address}`} symbol={r.pool.symbol} />
           <span className="font-bold text-ink">{r.pool.symbol}</span>
-          <span className="tabular-nums text-sm text-muted">{fmt(r.amount, r.amount >= 100 ? 0 : 2)}</span>
+          <span className="tabular-nums text-sm text-muted">{amt(r.amount, r.amount >= 100 ? 0 : 2)}</span>
         </div>
         <div className="shrink-0 text-right tabular-nums">
           <span className="text-sm text-ink/85" title={r.priced ? 'Market value' : 'No market price: HEX backing today'}>
-            {r.nowUSD !== null ? formatUSD(r.nowUSD) : '—'}{!r.priced && '*'}
+            {r.nowUSD !== null ? privateUSD(r.nowUSD) : '—'}{!r.priced && '*'}
           </span>
           <span className="mx-1.5 text-muted/70" aria-hidden>→</span>
           <span className="font-semibold text-accent" title="HEX backing at cycle end, at today's HEX price">
-            {r.endUSD !== null ? formatUSD(r.endUSD) : '—'}
+            {r.endUSD !== null ? privateUSD(r.endUSD) : '—'}
           </span>
         </div>
       </div>
@@ -220,8 +221,8 @@ function PerpRow({ row: r, showRewards }: { row: PerpRow; showRewards: boolean }
 
 function TeamRow({ team, chain }: { team: Holding; chain: string }) {
   const notes = [
-    team.staked > 0 && `${fmt(team.staked, 0)} staked`,
-    team.rewards > 0 && `${fmt(team.rewards, 0)} unclaimed rewards`,
+    team.staked > 0 && `${amt(team.staked, 0)} staked`,
+    team.rewards > 0 && `${amt(team.rewards, 0)} unclaimed rewards`,
   ].filter(Boolean);
   return (
     <li className="py-3">
@@ -229,9 +230,9 @@ function TeamRow({ team, chain }: { team: Holding; chain: string }) {
         <div className="flex min-w-0 items-center gap-2">
           <TokenLogo src={`/api/logos/${chain}/${MAXIMUS_TEAM_ADDRESS}`} symbol="TEAM" />
           <span className="font-bold text-ink">TEAM</span>
-          <span className="tabular-nums text-sm text-muted">{fmt(team.amount, team.amount >= 100 ? 0 : 2)}</span>
+          <span className="tabular-nums text-sm text-muted">{amt(team.amount, team.amount >= 100 ? 0 : 2)}</span>
         </div>
-        <span className="shrink-0 text-sm tabular-nums text-ink/85">{team.value !== null ? formatUSD(team.value) : 'no market price'}</span>
+        <span className="shrink-0 text-sm tabular-nums text-ink/85">{team.value !== null ? privateUSD(team.value) : 'no market price'}</span>
       </div>
       <p className="mt-1 text-[11px] text-muted" title="Staked TEAM earns a share of the perps' bonus yield each staking period">
         {notes.length > 0 ? `incl. ${notes.join(' · ')}` : 'not staked'}
