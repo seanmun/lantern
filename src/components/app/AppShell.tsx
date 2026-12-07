@@ -99,6 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  // Groups expanded in the phone's "More" sheet
+  const [sheetGroups, setSheetGroups] = useState<string[]>(['portfolio']);
   const theme = useTheme();
   const blind = useBlind();
   const { wallets, assets, isLoading, lastUpdated, refresh, walletNames } = usePortfolioContext();
@@ -247,7 +249,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
           <li>
             <button
-              onClick={() => setMoreOpen((v) => !v)}
+              onClick={() => {
+                // Opens with Portfolio expanded, plus the group of the page you are on
+                if (!moreOpen) setSheetGroups(['portfolio', ...GROUPS.filter((g) => g.id !== 'portfolio' && groupActive(pathname, g)).map((g) => g.id)]);
+                setMoreOpen((v) => !v);
+              }}
               aria-expanded={moreOpen}
               className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
                 moreOpen || moreActive ? 'text-accent' : 'text-muted'
@@ -265,27 +271,43 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="fixed inset-0 z-30 md:hidden" onClick={() => setMoreOpen(false)}>
           <div className="absolute inset-0 bg-black/20" />
           <div
-            className="absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-2xl bg-surface p-2 shadow-2xl"
+            className="absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-2xl bg-surface p-2 shadow-2xl backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {GROUPS.map((g) => (
-              <div key={g.id} className="py-1">
-                <div className="px-4 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-muted">{g.label}</div>
-                {g.items.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMoreOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-base font-semibold ${
-                      isActive(pathname, item.href) && !item.href.includes('#') ? 'bg-soft text-ink' : 'text-ink hover:bg-soft'
-                    }`}
+            {GROUPS.map((g) => {
+              const open = sheetGroups.includes(g.id);
+              return (
+                <div key={g.id} className="border-b border-line py-1">
+                  <button
+                    type="button"
+                    onClick={() => setSheetGroups((ids) => (open ? ids.filter((id) => id !== g.id) : [...ids, g.id]))}
+                    aria-expanded={open}
+                    aria-controls={`more-${g.id}`}
+                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-xs font-bold uppercase tracking-wide text-muted hover:bg-soft"
                   >
-                    <Icon name={item.icon} />
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            ))}
+                    <span>{g.label}{!open && <span className="ml-2 font-semibold normal-case tracking-normal">{g.items.length} items</span>}</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                  {open && (
+                    <div id={`more-${g.id}`}>
+                      {g.items.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMoreOpen(false)}
+                          className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-base font-semibold ${
+                            isActive(pathname, item.href) && !item.href.includes('#') ? 'bg-soft text-ink' : 'text-ink hover:bg-soft'
+                          }`}
+                        >
+                          <Icon name={item.icon} />
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <Link href="/about" onClick={() => setMoreOpen(false)} className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-base font-semibold text-ink hover:bg-soft">
               <Icon name="info" />
               About &amp; privacy
