@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { BtcBand, ClaimersSummary, ClaimersView, WealthKey } from '@/types/claimers';
+import { BtcBand, ClaimersSummary, ClaimersView, WalletGroup, WealthKey } from '@/types/claimers';
 
 /**
  * The HEX claimers study: what wallets that claimed free HEX with Bitcoin hold
@@ -175,11 +175,15 @@ function ClaimFlow({ flow }: { flow: ClaimersView['flow'] }) {
 }
 
 /**
- * What the addresses still holding bitcoin hold, next to the HEX and the other
+ * The bitcoin of a group of claimed addresses, next to the HEX and the other
  * coins in the claim wallets behind them. Squares whose areas are to scale: a
- * bar would leave the HEX a sliver too thin to see.
+ * bar would leave the HEX a sliver too thin to see. `scaleUsd` is the value
+ * drawn at full size, shared by both comparisons so their squares compare.
  */
-function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders']; prices: ClaimersSummary['prices'] }) {
+function HoldersCompare({ holders, prices, scaleUsd, btcLabel, btcRow, btcColor, note }: {
+  holders: WalletGroup; prices: ClaimersSummary['prices']; scaleUsd: number;
+  btcLabel: string; btcRow: string; btcColor: string; note: string;
+}) {
   const ehex = holders.ehexLiquid + holders.ehexStaked;
   const phex = holders.phexLiquid + holders.phexStaked;
   const btcUsd = holders.btc * prices.btc;
@@ -192,9 +196,9 @@ function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders'];
   const plsUsd = holders.pls * prices.pls;
   const otherUsd = ethUsd + plsUsd + holders.stables + (tokens ? tokens.ethereumUsd + tokens.pulsechainUsd : 0);
   const SIDE = 200;
-  const side = (value: number) => Math.max(2, SIDE * Math.sqrt(value / btcUsd));
+  const side = (value: number) => Math.max(2, SIDE * Math.sqrt(value / scaleUsd));
   const rows: [string, string, string, string?][] = [
-    ['Bitcoin at those addresses', `${num(holders.btc)} BTC`, usd(btcUsd), STILL_COLOR],
+    [btcRow, `${num(holders.btc)} BTC`, usd(btcUsd), btcColor],
     ['HEX in their claim wallets', big(ehex + phex), usd(hexUsd), HEX_COLOR],
     ['eHEX', `${big(ehex)} (${pct(ehex > 0 ? holders.ehexStaked / ehex : 0)} staked)`, usd(ehexUsd)],
     ['pHEX', `${big(phex)} (${pct(phex > 0 ? holders.phexStaked / phex : 0)} staked)`, usd(phexUsd)],
@@ -207,10 +211,10 @@ function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders'];
   ];
   return (
     <div className="flex flex-wrap items-end gap-x-10 gap-y-5">
-      <div className="flex items-end gap-4" role="img" aria-label={`Bitcoin worth ${usd(btcUsd)} beside HEX worth ${usd(hexUsd)} and other coins worth ${usd(otherUsd)}, drawn as squares with areas to scale`}>
+      <div className="flex items-end gap-4" role="img" aria-label={`${btcLabel} worth ${usd(btcUsd)} beside HEX worth ${usd(hexUsd)} and other coins worth ${usd(otherUsd)}, drawn as squares with areas to scale`}>
         <div>
-          <div className="rounded" title={`Bitcoin: ${usd(btcUsd)}`} style={{ width: SIDE, height: SIDE, background: STILL_COLOR }} />
-          <div className="mt-2 text-sm font-semibold text-ink">Bitcoin <span className="tabular-nums">{usd(btcUsd)}</span></div>
+          <div className="rounded" title={`${btcLabel}: ${usd(btcUsd)}`} style={{ width: side(btcUsd), height: side(btcUsd), background: btcColor }} />
+          <div className="mt-2 text-sm font-semibold text-ink">{btcLabel} <span className="tabular-nums">{usd(btcUsd)}</span></div>
         </div>
         <div>
           <div className="rounded-[2px]" title={`HEX: ${usd(hexUsd)}`} style={{ width: side(hexUsd), height: side(hexUsd), background: HEX_COLOR }} />
@@ -243,7 +247,7 @@ function HoldersCompare({ holders, prices }: { holders: ClaimersView['holders'];
           </tbody>
         </table>
         <p className="mt-2 text-xs text-muted">
-          Square areas are to scale. HEX that left the claim wallet for another address is not followed, and neither is bitcoin that moved.
+          {note}
           {tokens && <> Other tokens are found the way the portfolio finds them, with scam and airdrop tokens filtered out. A token counts only if it is listed with a market cap or
             trades in a DEX pool, and an unlisted holding is never valued above what its pool holds.
             {tokens.walletsScanned < holders.wallets && <> {num(tokens.walletsScanned)} of {num(holders.wallets)} wallets were scanned.</>}</>}
@@ -312,6 +316,9 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
   const holdersHex = view.holders.ehexLiquid + view.holders.ehexStaked + view.holders.phexLiquid + view.holders.phexStaked;
   const holdersHexUsd = (view.holders.ehexLiquid + view.holders.ehexStaked) * prices.ehex + (view.holders.phexLiquid + view.holders.phexStaked) * prices.phex;
   const holdersRatio = holdersHexUsd > 0 ? (view.holders.btc * prices.btc) / holdersHexUsd : 0;
+  const moversHex = view.movers.ehexLiquid + view.movers.ehexStaked + view.movers.phexLiquid + view.movers.phexStaked;
+  const moversStaked = moversHex > 0 ? (view.movers.ehexStaked + view.movers.phexStaked) / moversHex : 0;
+  const compareScale = Math.max(view.holders.btc, view.movers.btc) * prices.btc;
   const flowWithBtc = Math.max(1, view.flow.withBtcHex + view.flow.withBtcNoHex);
   const flowEmptied = Math.max(1, view.flow.emptiedHex + view.flow.emptiedNoHex);
   const asOf = new Date(data.generatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -425,7 +432,18 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
           those wallets hold any at all. At today’s prices the bitcoin is worth about {num(holdersRatio)} times the HEX. The same wallets also hold
           ether, PLS, stablecoins and other tokens, shown as the third square.
         </p>
-        <HoldersCompare holders={view.holders} prices={prices} />
+        <HoldersCompare holders={view.holders} prices={prices} scaleUsd={compareScale} btcLabel="Bitcoin" btcRow="Bitcoin at those addresses" btcColor={STILL_COLOR}
+          note="Square areas are to scale, on the same scale as the comparison below. HEX that left the claim wallet for another address is not followed, and neither is bitcoin that moved." />
+
+        <h3 className="mb-1 mt-6 font-bold text-ink">What the claimers who moved all their bitcoin still hold in their claim wallets</h3>
+        <p className="mb-4 max-w-3xl text-sm text-muted">
+          The other {num(view.movers.wallets)} claim wallets claimed with {num(view.movers.addresses)} addresses that are all empty now. Those addresses
+          held {num(view.movers.btc)} BTC at the snapshot, and where it went is not followed. The wallets hold {big(moversHex)} HEX across both
+          chains, {pct(moversStaked)} of it staked, and {num(view.movers.walletsWithHex)} of them hold any at all. The first square is that bitcoin at
+          today’s price, for scale: it is not something these wallets are known to hold.
+        </p>
+        <HoldersCompare holders={view.movers} prices={prices} scaleUsd={compareScale} btcLabel="Bitcoin moved" btcRow="Bitcoin that left those addresses, at today’s price" btcColor={MOVED_COLOR}
+          note="Square areas are to scale, on the same scale as the comparison above. Other tokens were looked up only for the wallets behind addresses that still hold bitcoin, so they are not counted here." />
 
         <h3 className="mb-1 mt-6 font-bold text-ink">By size of the address at the snapshot</h3>
         <p className="mb-1 text-sm text-muted">The last column counts the addresses that still hold any bitcoin, and how many of them belong to a claim wallet that still holds at least 1 HEX, liquid or staked, on Ethereum or PulseChain.</p>

@@ -29,6 +29,14 @@ export interface WealthBand {
   usd: number;
 }
 
+export interface WalletGroup {
+  addresses: number; wallets: number; walletsWithHex: number; btc: number;
+  ehexLiquid: number; ehexStaked: number; phexLiquid: number; phexStaked: number;
+  eth: number; pls: number; stables: number;
+  // Other tokens in those wallets (not HEX or the three stablecoins), scam tokens filtered out; null where the tokens step has not scanned the group
+  tokens: { ethereumUsd: number; pulsechainUsd: number; walletsScanned: number } | null;
+}
+
 export interface ClaimersView {
   wallets: number;
   btcAddresses: number;
@@ -45,12 +53,10 @@ export interface ClaimersView {
   };
   // Claimed addresses by whether they still hold any bitcoin, and whether their claim wallet still holds HEX
   flow: { withBtcHex: number; withBtcNoHex: number; emptiedHex: number; emptiedNoHex: number };
-  // The addresses that still hold any bitcoin, and the claim wallets behind them
-  holders: { addresses: number; wallets: number; walletsWithHex: number; btc: number; ehexLiquid: number; ehexStaked: number; phexLiquid: number; phexStaked: number;
-    eth: number; pls: number; stables: number;
-    // Other tokens in those wallets (not HEX or the three stablecoins), scam tokens filtered out; null until the tokens step has run
-    tokens: { ethereumUsd: number; pulsechainUsd: number; walletsScanned: number } | null;
-  };
+  // The addresses that still hold any bitcoin, and the claim wallets behind them. `btc` is what those addresses hold today.
+  holders: WalletGroup;
+  // The claim wallets whose claimed addresses are all empty. `btc` is what those addresses held at the snapshot.
+  movers: WalletGroup;
   bySize: BtcBand[];
   byTiming: BtcBand[];
   timingWealth: WealthBand[]; // wallets grouped by their first claim

@@ -141,7 +141,25 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
   };
 
   const holding = wallets.filter((w) => w.btc.some((a) => a.known && a.now > 0));
-  const held = (key: WealthKey) => holding.reduce((t, w) => t + w.amounts[key], 0);
+  const moved = wallets.filter((w) => !holding.includes(w));
+  // What a group of claim wallets holds today. `btc` is passed in because it means
+  // bitcoin still at the addresses for one group and bitcoin that left for the other.
+  const group = (ws: Wallet[], addressCount: number, btc: number) => {
+    const held = (key: WealthKey) => ws.reduce((t, w) => t + w.amounts[key], 0);
+    return {
+      addresses: addressCount,
+      wallets: ws.length,
+      walletsWithHex: ws.filter((w) => w.btc[0].walletHasHex).length,
+      btc, ehexLiquid: held('ehexLiquid'), ehexStaked: held('ehexStaked'), phexLiquid: held('phexLiquid'), phexStaked: held('phexStaked'),
+      eth: held('eth'), pls: held('pls'), stables: held('stables'),
+      tokens: ws.some((w) => w.tokensScanned) ? {
+        ethereumUsd: ws.reduce((t, w) => t + w.tokensUsd.ethereum, 0),
+        pulsechainUsd: ws.reduce((t, w) => t + w.tokensUsd.pulsechain, 0),
+        walletsScanned: ws.filter((w) => w.tokensScanned).length,
+      } : null,
+    };
+  };
+  const movedAddresses = moved.flatMap((w) => w.btc.filter((a) => a.known));
 
   return {
     wallets: wallets.length,
@@ -163,18 +181,8 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
       emptiedHex: known.filter((a) => a.now === 0 && a.walletHasHex).length,
       emptiedNoHex: known.filter((a) => a.now === 0 && !a.walletHasHex).length,
     },
-    holders: {
-      addresses: known.filter((a) => a.now > 0).length,
-      wallets: holding.length,
-      walletsWithHex: holding.filter((w) => w.btc[0].walletHasHex).length,
-      btc: held('btc'), ehexLiquid: held('ehexLiquid'), ehexStaked: held('ehexStaked'), phexLiquid: held('phexLiquid'), phexStaked: held('phexStaked'),
-      eth: held('eth'), pls: held('pls'), stables: held('stables'),
-      tokens: holding.some((w) => w.tokensScanned) ? {
-        ethereumUsd: holding.reduce((t, w) => t + w.tokensUsd.ethereum, 0),
-        pulsechainUsd: holding.reduce((t, w) => t + w.tokensUsd.pulsechain, 0),
-        walletsScanned: holding.filter((w) => w.tokensScanned).length,
-      } : null,
-    },
+    holders: group(holding, known.filter((a) => a.now > 0).length, holding.reduce((t, w) => t + w.amounts.btc, 0)),
+    movers: group(moved, movedAddresses.length, movedAddresses.reduce((t, a) => t + a.snapshot, 0)),
     bySize: btcBands(SIZE_BANDS, addresses, (a) => a.snapshot),
     byTiming: btcBands(TIMING_BANDS, addresses, (a) => a.day - 0.5),
     timingWealth: wealthBands(TIMING_BANDS, wallets, (w) => w.firstDay - 0.5),
