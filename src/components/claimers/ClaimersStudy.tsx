@@ -318,6 +318,7 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
   const holdersRatio = holdersHexUsd > 0 ? (view.holders.btc * prices.btc) / holdersHexUsd : 0;
   const moversHex = view.movers.ehexLiquid + view.movers.ehexStaked + view.movers.phexLiquid + view.movers.phexStaked;
   const moversStaked = moversHex > 0 ? (view.movers.ehexStaked + view.movers.phexStaked) / moversHex : 0;
+  const movedElsewhere = view.movedFrom.emptiedElsewhere.btc + view.movedFrom.partial.btc;
   const compareScale = Math.max(view.holders.btc, view.movers.btc) * prices.btc;
   const flowWithBtc = Math.max(1, view.flow.withBtcHex + view.flow.withBtcNoHex);
   const flowEmptied = Math.max(1, view.flow.emptiedHex + view.flow.emptiedNoHex);
@@ -430,7 +431,8 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
           The {num(view.holders.addresses)} addresses that still hold any bitcoin hold {num(view.holders.btc)} BTC between them.
           The {num(view.holders.wallets)} claim wallets behind them hold {big(holdersHex)} HEX across both chains, and {num(view.holders.walletsWithHex)} of
           those wallets hold any at all. At today’s prices the bitcoin is worth about {num(holdersRatio)} times the HEX. The same wallets also hold
-          ether, PLS, stablecoins and other tokens, shown as the third square.
+          ether, PLS, stablecoins and other tokens, shown as the third square. These wallets are not pure holders: {num(movedElsewhere)} BTC has
+          left their other claimed addresses, as the table further down shows.
         </p>
         <HoldersCompare holders={view.holders} prices={prices} scaleUsd={compareScale} btcLabel="Bitcoin" btcRow="Bitcoin at those addresses" btcColor={STILL_COLOR}
           note="Square areas are to scale, on the same scale as the comparison below. HEX that left the claim wallet for another address is not followed, and neither is bitcoin that moved." />
@@ -444,6 +446,41 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
         </p>
         <HoldersCompare holders={view.movers} prices={prices} scaleUsd={compareScale} btcLabel="Bitcoin moved" btcRow="Bitcoin that left those addresses, at today’s price" btcColor={MOVED_COLOR}
           note="Square areas are to scale, on the same scale as the comparison above. Other tokens were looked up only for the wallets behind addresses that still hold bitcoin, so they are not counted here." />
+
+        <h3 className="mb-1 mt-6 font-bold text-ink">Where the moved bitcoin left from</h3>
+        <p className="mb-1 max-w-3xl text-sm text-muted">
+          The two comparisons above split wallets, because HEX is held by the claim wallet and not by a Bitcoin address. A wallet with bitcoin left at
+          any claimed address is in the first one, so the bitcoin that left its other addresses is not in the second.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs text-muted">
+                <th className="py-2 pr-3 font-semibold">Bitcoin that moved</th>
+                <th className="py-2 pr-3 text-right font-semibold">Addresses</th>
+                <th className="py-2 text-right font-semibold">BTC moved</th>
+              </tr>
+            </thead>
+            <tbody>
+              {([
+                ['From wallets whose claimed addresses are all empty', view.movedFrom.emptiedWallets],
+                ['From emptied addresses of wallets that still hold bitcoin at another address', view.movedFrom.emptiedElsewhere],
+                ['From partly moved addresses', view.movedFrom.partial],
+              ] as const).map(([label, part]) => (
+                <tr key={label} className="border-b border-line">
+                  <td className="py-2.5 pr-3 text-ink">{label}</td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums text-ink">{num(part.addresses)}</td>
+                  <td className="py-2.5 text-right tabular-nums text-ink">{num(part.btc)}</td>
+                </tr>
+              ))}
+              <tr>
+                <td className="py-2.5 pr-3 font-semibold text-ink">Total moved</td>
+                <td className="py-2.5 pr-3" />
+                <td className="py-2.5 text-right font-semibold tabular-nums text-ink">{num(moved)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <h3 className="mb-1 mt-6 font-bold text-ink">By size of the address at the snapshot</h3>
         <p className="mb-1 text-sm text-muted">The last column counts the addresses that still hold any bitcoin, and how many of them belong to a claim wallet that still holds at least 1 HEX, liquid or staked, on Ethereum or PulseChain.</p>

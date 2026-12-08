@@ -160,6 +160,10 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
     };
   };
   const movedAddresses = moved.flatMap((w) => w.btc.filter((a) => a.known));
+  // Where the bitcoin that moved came from: wallets with nothing left, and the
+  // emptied and partly moved addresses of wallets that still hold some.
+  const holdingAddresses = holding.flatMap((w) => w.btc.filter((a) => a.known));
+  const left = (list: Address[]) => ({ addresses: list.length, btc: list.reduce((t, a) => t + a.snapshot - Math.min(a.now, a.snapshot), 0) });
 
   return {
     wallets: wallets.length,
@@ -183,6 +187,11 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
     },
     holders: group(holding, known.filter((a) => a.now > 0).length, holding.reduce((t, w) => t + w.amounts.btc, 0)),
     movers: group(moved, movedAddresses.length, movedAddresses.reduce((t, a) => t + a.snapshot, 0)),
+    movedFrom: {
+      emptiedWallets: left(movedAddresses),
+      emptiedElsewhere: left(holdingAddresses.filter((a) => a.now === 0)),
+      partial: left(holdingAddresses.filter((a) => a.now > 0 && a.now < a.snapshot)),
+    },
     bySize: btcBands(SIZE_BANDS, addresses, (a) => a.snapshot),
     byTiming: btcBands(TIMING_BANDS, addresses, (a) => a.day - 0.5),
     timingWealth: wealthBands(TIMING_BANDS, wallets, (w) => w.firstDay - 0.5),
