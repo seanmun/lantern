@@ -1,5 +1,6 @@
 import 'server-only';
 import { ethers } from 'ethers';
+import { ALCHEMY_CU_PER_SECOND, RateBudget, costOf, isMetered } from './rpcBudget';
 
 /**
  * RPC failover. Public endpoints stall, rate-limit and fall behind, and when
@@ -51,6 +52,9 @@ function stateFor(chain: string, urls: string[]): ChainState {
   }
   return s;
 }
+
+// On globalThis for the same reason: one allowance per server instance
+const budget = ((globalThis as { __rpcBudget?: RateBudget }).__rpcBudget ??= new RateBudget(ALCHEMY_CU_PER_SECOND));
 
 const host = (url: string) => {
   try {
@@ -145,7 +149,11 @@ export class FailoverProvider extends ethers.JsonRpcProvider {
     let fallback: ethers.JsonRpcResult[] | null = null;
     let lastError: unknown = null;
 
-    for (const e of order) {
+    const cost = costOf(payload);
+    for (const [i, e] of order.entries()) {
+      // Over a metered provider's per-second allowance: go straight to the next endpoint
+      // instead of drawing a refusal. Not a failure, so the endpoint stays in rotation.
+      if (isMetered(e.url) && i < order.length - 1 && !budget.take(host(e.url), cost)) continue;
       try {
         const { json, ms } = await rawCall(e.url, body, ATTEMPT_TIMEOUT_MS);
         const items = (Array.isArray(json) ? json : [json]) as ethers.JsonRpcResult[];
