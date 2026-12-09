@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { Wallet } from '@/types';
+import { postLookup } from '@/utils/lookup';
 
 export type TxType = 'receive' | 'send' | 'swap' | 'stake' | 'approval' | 'contract' | 'nft';
 export interface TxTransfer { symbol: string; amount: number; direction: 'in' | 'out'; contract?: string; nft?: boolean }
@@ -40,9 +41,7 @@ async function loadPage(source: Source) {
   source.loading = true;
   emit();
   try {
-    const params = new URLSearchParams({ chain: source.chain, address: source.address });
-    if (source.cursor) params.set('cursor', source.cursor);
-    const response = await fetch(`/api/transactions?${params}`);
+    const response = await postLookup('/api/transactions', { chain: source.chain, address: source.address, cursor: source.cursor });
     const body: { txs?: Tx[]; cursor?: string | null; unavailable?: string; error?: string } = await response.json();
     const seen = new Set(source.txs.map((t) => t.id));
     source.txs = [...source.txs, ...(body.txs ?? []).filter((t) => !seen.has(t.id))];

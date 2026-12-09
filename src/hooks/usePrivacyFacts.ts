@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { PrivacyFacts } from '@/types/privacy';
+import { postLookup } from '@/utils/lookup';
 
 /**
  * Privacy facts per (address, chain), saved in this browser with the date
@@ -84,8 +85,7 @@ function request(address: string, chain: string, fresh: boolean) {
   queue = queue.then(async () => {
     try {
       // `fresh` skips the server's short cache, so a re-run really re-reads the chains
-      const url = `/api/privacy?address=${encodeURIComponent(address)}${chain === 'evm' ? '' : `&chain=${chain}`}${fresh ? '&fresh=1' : ''}`;
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await postLookup('/api/privacy', { address, chain: chain === 'evm' ? undefined : chain, fresh });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       saved.set(key, { facts: (await res.json()) as PrivacyFacts, checkedAt: Date.now() });
       persist();

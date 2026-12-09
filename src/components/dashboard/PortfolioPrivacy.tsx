@@ -101,7 +101,7 @@ export function PortfolioPrivacy() {
           <ul className="mt-3">
             {[...summary.scored].sort((a, b) => b.value - a.value).map((w) => (
               <li key={w.wallet.id} className="border-t border-line">
-                <Link href={`/check?q=${encodeURIComponent(w.wallet.address)}#privacy`} className="flex items-center gap-3 py-2.5 text-sm hover:opacity-80">
+                <Link href={`/check#q=${encodeURIComponent(w.wallet.address)}&privacy`} className="flex items-center gap-3 py-2.5 text-sm hover:opacity-80">
                   <span className="min-w-0 flex-1 truncate font-semibold text-ink">{w.wallet.name}</span>
                   <span className="tabular-nums text-muted">{share(summary.weight(w))}</span>
                   <span className={`inline-flex h-6 min-w-[2.5rem] items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ring-1 ${PRIVACY_TONE[bandOf(w.score)].className}`}>{w.score}</span>

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHandler } from '@/chains';
+import { lookupFields } from '@/server/lookup';
 import { Asset, APIResponse } from '@/types';
 import { isSupportedChain, normalizeAddress, validateAddress } from '@/utils/address';
 
 /**
- * GET /api/assets/[chain]?address=...
+ * POST /api/assets/[chain]  { address, refresh? }
  *
  * Runs the chain handler server-side so API keys stay off the browser.
  * Responses are cached briefly in memory to protect free-tier rate limits.
@@ -14,12 +15,13 @@ const CACHE_TTL_MS = 30_000;
 const TIMEOUT_MS = 45_000; // throttled public RPCs can otherwise retry for minutes
 const cache = new Map<string, { body: APIResponse<Asset[]>; at: number }>();
 
-export async function GET(
+export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ chain: string }> }
 ) {
   const { chain } = await params;
-  const address = request.nextUrl.searchParams.get('address')?.trim() ?? '';
+  const fields = await lookupFields(request);
+  const address = fields.address ?? '';
 
   if (!isSupportedChain(chain)) {
     return NextResponse.json({ success: false, error: `Unsupported chain: ${chain}` }, { status: 404 });
@@ -30,7 +32,7 @@ export async function GET(
 
   const key = `${chain}:${normalizeAddress(chain, address)}`;
   const hit = cache.get(key);
-  const refresh = request.nextUrl.searchParams.has('refresh');
+  const refresh = 'refresh' in fields;
   if (hit && !refresh && Date.now() - hit.at < CACHE_TTL_MS) {
     return NextResponse.json(hit.body);
   }

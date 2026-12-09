@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { EndedStake, Wallet } from '@/types';
+import { postLookup } from '@/utils/lookup';
 
 /**
  * Ended HEX stakes for every EVM wallet. Reloads only when the set of
@@ -20,7 +21,7 @@ export function useStakeHistory(wallets: Wallet[]) {
     (async () => {
       const results = await Promise.allSettled(
         key.split(',').map(async (address) => {
-          const response = await fetch(`/api/hex/ended?address=${encodeURIComponent(address)}`);
+          const response = await postLookup('/api/hex/ended', { address });
           return (await response.json()) as { stakes: EndedStake[]; unavailable: string[] };
         })
       );

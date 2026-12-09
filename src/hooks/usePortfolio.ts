@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Asset, APIResponse, Wallet } from '@/types';
 import { applyPrices } from '@/utils/prices';
+import { postLookup } from '@/utils/lookup';
 
 export type ChainLoadStatus = 'loading' | 'loaded' | 'error' | 'rate_limited';
 
@@ -18,10 +19,8 @@ export interface ChainResult {
 const resultKey = (walletId: string, chain: string) => `${walletId}:${chain}`;
 
 async function fetchChainAssets(chain: string, address: string, refresh: boolean): Promise<APIResponse<Asset[]>> {
-  const params = new URLSearchParams({ address });
-  if (refresh) params.set('refresh', '1');
   try {
-    const response = await fetch(`/api/assets/${chain}?${params}`);
+    const response = await postLookup(`/api/assets/${chain}`, { address, refresh });
     return await response.json();
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : String(error), timestamp: new Date() };

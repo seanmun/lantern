@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { Asset } from '@/types';
 import { CheckResult, CheckSignal, CheckVerdict, ContractCheck, SiteCheck, TokenCheck, TxCheck } from '@/types/check';
 import { ApprovalItem, ApprovalsReport } from '@/types/approvals';
@@ -15,6 +14,7 @@ import { TokenLogo } from '@/components/ui/TokenLogo';
 import { Flame } from '@/components/ui/Flame';
 import { usePortfolioContext } from '@/components/app/PortfolioProvider';
 import { LanternLoader } from '@/components/ui/LanternLoader';
+import { postLookup } from '@/utils/lookup';
 
 const EXPLORERS: Record<string, { tx: (h: string) => string; address: (a: string) => string }> = {
   pulsechain: { tx: (h) => `https://otter.pulsechain.com/tx/${h}`, address: (a) => `https://otter.pulsechain.com/address/${a}` },
@@ -41,13 +41,35 @@ const EXAMPLES = [
   { label: 'A fake PulseX site', q: 'app-pulsex.com' },
 ];
 
+/**
+ * What is being checked lives after the # in the URL (/check#q=…), not in the
+ * query string. A browser never sends the part after the # to a server, so a
+ * wallet address pasted here stays out of the host's request log, and the
+ * link can still be bookmarked or shared.
+ */
+const checkHash = (q: string, section?: 'privacy') => `#q=${encodeURIComponent(q)}${section ? `&${section}` : ''}`;
+const hashFields = () => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.hash.slice(1));
+
+function subscribeHash(listener: () => void) {
+  window.addEventListener('hashchange', listener);
+  window.addEventListener('popstate', listener);
+  return () => {
+    window.removeEventListener('hashchange', listener);
+    window.removeEventListener('popstate', listener);
+  };
+}
+
 /** /check: paste an address, token or transaction; get a plain answer. */
 export function CheckView() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const q = params.get('q')?.trim() ?? '';
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => '');
+  const q = new URLSearchParams(hash.slice(1)).get('q')?.trim() ?? '';
   const [input, setInput] = useState(q);
+  // The box follows the address bar: a link opened directly, or back and forward
+  const [shownFor, setShownFor] = useState(q);
+  if (shownFor !== q) {
+    setShownFor(q);
+    setInput(q);
+  }
   const [state, setState] = useState<{ q: string; result: CheckResult | null; loading: boolean }>({ q: '', result: null, loading: false });
 
   useEffect(() => {
@@ -55,7 +77,7 @@ export function CheckView() {
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- starting a fetch for the new query
     setState({ q, result: null, loading: true });
-    fetch(`/api/check?q=${encodeURIComponent(q)}`)
+    postLookup('/api/check', { q })
       .then((r) => r.json())
       .then((result: CheckResult) => !cancelled && setState({ q, result, loading: false }))
       .catch(() => !cancelled && setState({ q, result: { kind: 'not-found', message: 'Lantern couldn’t reach the network. Try again in a moment.' }, loading: false }));
@@ -64,10 +86,18 @@ export function CheckView() {
     };
   }, [q]);
 
+  // Links made before the move to the # still open: rewrite them in place
+  useEffect(() => {
+    const old = new URLSearchParams(window.location.search).get('q');
+    if (!old || window.location.hash) return;
+    window.history.replaceState(null, '', `${window.location.pathname}${checkHash(old)}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }, []);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const value = input.trim();
-    if (value) router.push(`${pathname}?q=${encodeURIComponent(value)}`);
+    if (value) window.location.hash = checkHash(value);
   };
 
   return (
@@ -95,7 +125,7 @@ export function CheckView() {
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           Try:
           {EXAMPLES.map((e) => (
-            <Link key={e.q} href={`${pathname}?q=${e.q}`} onClick={() => setInput(e.q)} className="rounded-full bg-soft px-3 py-1.5 font-semibold text-ink hover:bg-line">{e.label}</Link>
+            <a key={e.q} href={checkHash(e.q)} className="rounded-full bg-soft px-3 py-1.5 font-semibold text-ink hover:bg-line">{e.label}</a>
           ))}
         </div>
       )}
@@ -220,7 +250,7 @@ function WalletCard({ address, chains, title }: { address: string; chains: strin
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all(chains.map((c) => fetch(`/api/assets/${c}?address=${encodeURIComponent(address)}`).then((r) => r.json()).then((d) => (d.success ? (d.data as Asset[]) : [])).catch(() => [])))
+    Promise.all(chains.map((c) => postLookup(`/api/assets/${c}`, { address }).then((r) => r.json()).then((d) => (d.success ? (d.data as Asset[]) : [])).catch(() => [])))
       .then((lists) => applyPrices(lists.flat()))
       .then((priced) => !cancelled && setAssets(priced));
     return () => {
@@ -292,10 +322,10 @@ function PrivacyPanel({ address, chains, valueUSD, nftCount, ready, otherWallets
   const { facts, failed, checkedAt, checking } = usePrivacyFacts(address, chain);
 
   const result = facts && ready ? privacyScore(facts, { otherWallets, valueUSD, nftCount }) : null;
-  // Arriving from a wallet's privacy badge (…#privacy): the panel fills in late, so scroll once it has
+  // Arriving from a wallet's privacy badge (…&privacy): the panel fills in late, so scroll once it has
   const shown = !!result;
   useEffect(() => {
-    if (shown && window.location.hash === '#privacy') document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (shown && hashFields().has('privacy')) document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [shown]);
   const band = result ? BAND[result.band] : null;
   return (
@@ -399,7 +429,7 @@ function ApprovalsPanel({ address }: { address: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/approvals?address=${address}`).then((r) => r.json()).then((d: ApprovalsReport) => !cancelled && setReport(d)).catch(() => undefined);
+    postLookup('/api/approvals', { address }).then((r) => r.json()).then((d: ApprovalsReport) => !cancelled && setReport(d)).catch(() => undefined);
     return () => {
       cancelled = true;
     };

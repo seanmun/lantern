@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { lookupFields } from '@/server/lookup';
 import { createProvider } from '@/chains/evm';
 import { ETHEREUM_CONFIG } from '@/chains/ethereum';
 import { PULSECHAIN_CONFIG } from '@/chains/pulsechain';
@@ -8,11 +9,11 @@ import { validateAddress } from '@/utils/address';
 const CONFIGS = { ethereum: ETHEREUM_CONFIG, pulsechain: PULSECHAIN_CONFIG };
 
 /**
- * GET /api/hex/ended?address=0x... → ended HEX stakes on each HEX chain.
+ * POST /api/hex/ended { address } → ended HEX stakes on each HEX chain.
  * A chain whose RPC can't serve the logs is reported in `unavailable`.
  */
-export async function GET(request: NextRequest) {
-  const address = request.nextUrl.searchParams.get('address')?.trim() ?? '';
+export async function POST(request: NextRequest) {
+  const address = (await lookupFields(request)).address ?? '';
   if (validateAddress(address).format !== 'hex') {
     return NextResponse.json({ error: 'Not a valid EVM address' }, { status: 400 });
   }

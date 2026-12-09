@@ -20,7 +20,7 @@ export function PrivacyBadge({ wallet, valueUSD, nftCount, ready, otherWallets }
   const chain = privacyChainOf(wallet.address, wallet.chains);
   const { facts, failed, checkedAt } = usePrivacyFacts(wallet.address, chain);
   if (!chain) return null;
-  const href = `/check?q=${encodeURIComponent(wallet.address)}#privacy`;
+  const href = `/check#q=${encodeURIComponent(wallet.address)}&privacy`;
   if (failed && !facts) return null;
   // Before balances load, score with the value seen last visit, so a saved score shows at once
   const ctx = facts ? scoringContext(privacyKey(wallet.address, chain), { valueUSD, nftCount }, ready) : null;

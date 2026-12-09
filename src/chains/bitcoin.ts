@@ -112,8 +112,6 @@ export class BitcoinHandler {
         throw new Error('Invalid Bitcoin address format');
       }
 
-      console.log(`🟠 Fetching BTC balance for: ${address} (${this.getAddressType(address)})`);
-
       const response = await fetchWithRetry(
         `${this.API_BASE_URL}/address/${address}`,
         {},

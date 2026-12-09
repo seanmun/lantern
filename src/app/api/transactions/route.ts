@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { lookupFields } from '@/server/lookup';
 import { transactionsPage } from '@/chains/transactions';
 import { isSupportedChain, validateAddress } from '@/utils/address';
 
 /**
- * GET /api/transactions?chain=&address=&cursor=
+ * POST /api/transactions  { chain, address, cursor? }
  * One page of a wallet's history on one chain; pass back `cursor` for more.
  */
-export async function GET(request: NextRequest) {
-  const chain = request.nextUrl.searchParams.get('chain') ?? '';
-  const address = request.nextUrl.searchParams.get('address')?.trim() ?? '';
-  const cursor = request.nextUrl.searchParams.get('cursor');
+export async function POST(request: NextRequest) {
+  const fields = await lookupFields(request);
+  const chain = fields.chain ?? '';
+  const address = fields.address ?? '';
+  const cursor = fields.cursor || null;
 
   if (!isSupportedChain(chain)) return NextResponse.json({ error: 'Unsupported chain' }, { status: 404 });
   if (!validateAddress(address).compatibleChains.includes(chain)) return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
