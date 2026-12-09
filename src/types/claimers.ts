@@ -57,6 +57,8 @@ export interface ClaimersView {
   holders: WalletGroup;
   // The claim wallets whose claimed addresses are all empty. `btc` is what those addresses held at the snapshot.
   movers: WalletGroup;
+  // Wallets in both groups: bitcoin gone from one claimed address and still held at another (or part of one moved)
+  inBoth: { wallets: number; ehex: number; phex: number };
   // The bitcoin that moved, by where it left from: wallets whose claimed addresses are all empty, and the
   // emptied and partly moved addresses of wallets that still hold bitcoin at some address
   movedFrom: Record<'emptiedWallets' | 'emptiedElsewhere' | 'partial', { addresses: number; btc: number }>;

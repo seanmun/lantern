@@ -432,25 +432,26 @@ export function ClaimersStudy({ data }: { data: ClaimersSummary }) {
           The {num(view.holders.wallets)} claim wallets behind them hold {big(holdersHex)} HEX across both chains, and {num(view.holders.walletsWithHex)} of
           those wallets hold any at all. At today’s prices the bitcoin is worth about {num(holdersRatio)} times the HEX. The same wallets also hold
           ether, PLS, stablecoins and other tokens, shown as the third square. These wallets are not pure holders: {num(movedElsewhere)} BTC has
-          left their other claimed addresses, as the table further down shows.
+          left their claimed addresses too, and that is part of the next comparison.
         </p>
         <HoldersCompare holders={view.holders} prices={prices} scaleUsd={compareScale} btcLabel="Bitcoin" btcRow="Bitcoin at those addresses" btcColor={STILL_COLOR}
           note="Square areas are to scale, on the same scale as the comparison below. HEX that left the claim wallet for another address is not followed, and neither is bitcoin that moved." />
 
-        <h3 className="mb-1 mt-6 font-bold text-ink">What the claimers who moved all their bitcoin still hold in their claim wallets</h3>
+        <h3 className="mb-1 mt-6 font-bold text-ink">The bitcoin that moved, next to the HEX and other coins of the wallets that moved it</h3>
         <p className="mb-4 max-w-3xl text-sm text-muted">
-          The other {num(view.movers.wallets)} claim wallets claimed with {num(view.movers.addresses)} addresses that are all empty now. Those addresses
-          held {num(view.movers.btc)} BTC at the snapshot, and where it went is not followed. The wallets hold {big(moversHex)} HEX across both
-          chains, {pct(moversStaked)} of it staked, and {num(view.movers.walletsWithHex)} of them hold any at all. The first square is that bitcoin at
-          today’s price, for scale: it is not something these wallets are known to hold.
+          {num(view.movers.btc)} BTC has left {num(view.movers.addresses)} claimed addresses, and where it went is not followed. The {num(view.movers.wallets)} claim
+          wallets behind those addresses hold {big(moversHex)} HEX across both chains, {pct(moversStaked)} of it staked, and {num(view.movers.walletsWithHex)} of
+          them hold any at all. The first square is the moved bitcoin at today’s price, for scale: it is not something these wallets are known to hold.
+          HEX is held by the claim wallet, not by a Bitcoin address, so the {num(view.inBoth.wallets)} wallets that moved some bitcoin and kept some are in both
+          comparisons, and their {big(view.inBoth.ehex + view.inBoth.phex)} HEX ({usd(view.inBoth.ehex * prices.ehex + view.inBoth.phex * prices.phex)}) is counted in each.
         </p>
         <HoldersCompare holders={view.movers} prices={prices} scaleUsd={compareScale} btcLabel="Bitcoin moved" btcRow="Bitcoin that left those addresses, at today’s price" btcColor={MOVED_COLOR}
-          note="Square areas are to scale, on the same scale as the comparison above. Other tokens were looked up only for the wallets behind addresses that still hold bitcoin, so they are not counted here." />
+          note="Square areas are to scale, on the same scale as the comparison above. Other tokens were looked up only for wallets that still hold bitcoin at some address." />
 
         <h3 className="mb-1 mt-6 font-bold text-ink">Where the moved bitcoin left from</h3>
         <p className="mb-1 max-w-3xl text-sm text-muted">
-          The two comparisons above split wallets, because HEX is held by the claim wallet and not by a Bitcoin address. A wallet with bitcoin left at
-          any claimed address is in the first one, so the bitcoin that left its other addresses is not in the second.
+          Most of the moved bitcoin left wallets that now have nothing at any claimed address. The rest left wallets that still hold bitcoin at another
+          address, or kept part of an address’s balance.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">

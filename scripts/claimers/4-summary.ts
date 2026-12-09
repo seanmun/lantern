@@ -160,6 +160,11 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
     };
   };
   const movedAddresses = moved.flatMap((w) => w.btc.filter((a) => a.known));
+  // Every wallet with bitcoin gone from at least one claimed address. Some of
+  // them still hold bitcoin at another address, so they are in both groups.
+  const hasMoved = (a: Address) => a.known && a.now < a.snapshot;
+  const movedAny = wallets.filter((w) => w.btc.some(hasMoved));
+  const inBoth = movedAny.filter((w) => holding.includes(w));
   // Where the bitcoin that moved came from: wallets with nothing left, and the
   // emptied and partly moved addresses of wallets that still hold some.
   const holdingAddresses = holding.flatMap((w) => w.btc.filter((a) => a.known));
@@ -186,7 +191,12 @@ function buildView(wallets: Wallet[], prices: ClaimersSummary['prices']): Claime
       emptiedNoHex: known.filter((a) => a.now === 0 && !a.walletHasHex).length,
     },
     holders: group(holding, known.filter((a) => a.now > 0).length, holding.reduce((t, w) => t + w.amounts.btc, 0)),
-    movers: group(moved, movedAddresses.length, movedAddresses.reduce((t, a) => t + a.snapshot, 0)),
+    movers: group(movedAny, known.filter(hasMoved).length, known.reduce((t, a) => t + a.snapshot - Math.min(a.now, a.snapshot), 0)),
+    inBoth: {
+      wallets: inBoth.length,
+      ehex: inBoth.reduce((t, w) => t + w.amounts.ehexLiquid + w.amounts.ehexStaked, 0),
+      phex: inBoth.reduce((t, w) => t + w.amounts.phexLiquid + w.amounts.phexStaked, 0),
+    },
     movedFrom: {
       emptiedWallets: left(movedAddresses),
       emptiedElsewhere: left(holdingAddresses.filter((a) => a.now === 0)),
