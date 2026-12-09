@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { lookupFields } from '@/server/lookup';
+import { overLookupLimit, TOO_MANY } from '@/server/rateLimit';
 import { check } from '@/chains/check';
 
 /**
@@ -7,6 +8,7 @@ import { check } from '@/chains/check';
  * → CheckResult (see src/types/check.ts). Read-only lookups of public chain data.
  */
 export async function POST(request: NextRequest) {
+  if (overLookupLimit(request)) return NextResponse.json({ kind: 'not-found', message: TOO_MANY }, { status: 429 });
   const q = (await lookupFields(request)).q ?? '';
   if (!q || q.length > 300) return NextResponse.json({ kind: 'invalid', message: 'Paste a wallet address, a token contract address or a transaction hash.' });
   try {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { lookupFields } from '@/server/lookup';
+import { overLookupLimit, TOO_MANY } from '@/server/rateLimit';
 import { transactionsPage } from '@/chains/transactions';
 import { isSupportedChain, validateAddress } from '@/utils/address';
 
@@ -8,6 +9,7 @@ import { isSupportedChain, validateAddress } from '@/utils/address';
  * One page of a wallet's history on one chain; pass back `cursor` for more.
  */
 export async function POST(request: NextRequest) {
+  if (overLookupLimit(request)) return NextResponse.json({ error: TOO_MANY }, { status: 429 });
   const fields = await lookupFields(request);
   const chain = fields.chain ?? '';
   const address = fields.address ?? '';

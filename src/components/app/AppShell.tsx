@@ -103,7 +103,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sheetGroups, setSheetGroups] = useState<string[]>(['portfolio']);
   const theme = useTheme();
   const blind = useBlind();
-  const { wallets, assets, isLoading, lastUpdated, refresh, walletNames } = usePortfolioContext();
+  const { wallets, assets, isLoading, lastUpdated, refresh, refreshAt, walletNames } = usePortfolioContext();
+  // Balances are re-read at most every five minutes; the clock ticks so the button comes back on its own
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  const waitMinutes = Math.ceil((refreshAt - now) / 60_000);
+  const canRefresh = !isLoading && waitMinutes <= 0;
+  const refreshHint = isLoading ? 'Updating balances' : canRefresh ? 'Refresh balances' : `Balances update at most every 5 minutes. Next refresh in ${waitMinutes} min.`;
 
   // Close the "More" sheet on navigation
   useEffect(() => {
@@ -200,13 +209,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Icon name="download" className="h-4 w-4" /> CSV
               </button>
               <button
-                onClick={refresh}
-                disabled={isLoading}
-                aria-label="Refresh balances"
+                onClick={() => { setNow(Date.now()); refresh(); }}
+                disabled={!canRefresh}
+                title={refreshHint}
+                aria-label={refreshHint}
                 className="flex h-10 items-center gap-1.5 rounded-full bg-soft px-3 font-semibold text-ink hover:bg-line disabled:opacity-50 sm:px-4"
               >
                 <Icon name="refresh" className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{canRefresh || isLoading ? 'Refresh' : `Refresh in ${waitMinutes}m`}</span>
               </button>
               <BlindToggle />
             </div>

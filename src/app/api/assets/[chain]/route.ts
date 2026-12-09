@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHandler } from '@/chains';
 import { lookupFields } from '@/server/lookup';
+import { overLookupLimit, TOO_MANY } from '@/server/rateLimit';
 import { Asset, APIResponse } from '@/types';
 import { isSupportedChain, normalizeAddress, validateAddress } from '@/utils/address';
 
@@ -8,10 +9,12 @@ import { isSupportedChain, normalizeAddress, validateAddress } from '@/utils/add
  * POST /api/assets/[chain]  { address, refresh? }
  *
  * Runs the chain handler server-side so API keys stay off the browser.
- * Responses are cached briefly in memory to protect free-tier rate limits.
+ * Responses are cached in memory for five minutes to protect free-tier rate
+ * limits; `refresh` asks for a new read, which the browser sends only once
+ * its own copy is that old.
  */
 
-const CACHE_TTL_MS = 30_000;
+const CACHE_TTL_MS = 5 * 60_000; // the same five minutes the browser keeps balances for
 const TIMEOUT_MS = 45_000; // throttled public RPCs can otherwise retry for minutes
 const cache = new Map<string, { body: APIResponse<Asset[]>; at: number }>();
 
@@ -20,6 +23,7 @@ export async function POST(
   { params }: { params: Promise<{ chain: string }> }
 ) {
   const { chain } = await params;
+  if (overLookupLimit(request)) return NextResponse.json({ success: false, error: TOO_MANY, errorCode: 'RATE_LIMITED' }, { status: 429 });
   const fields = await lookupFields(request);
   const address = fields.address ?? '';
 

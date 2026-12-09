@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { lookupFields } from '@/server/lookup';
+import { overLookupLimit, TOO_MANY } from '@/server/rateLimit';
 import { privacyFacts, PrivacyUnavailable } from '@/chains/privacy';
 import { utxoPrivacyFacts } from '@/chains/privacyUtxo';
 import { validateAddress } from '@/utils/address';
@@ -15,6 +16,7 @@ const cache: Map<string, { body: unknown; at: number }> = ((globalThis as { __co
  * (a legacy 1…/3… address is valid on both Bitcoin and Bitcoin Cash).
  */
 export async function POST(request: NextRequest) {
+  if (overLookupLimit(request)) return NextResponse.json({ error: TOO_MANY }, { status: 429 });
   const fields = await lookupFields(request);
   const address = fields.address ?? '';
   const validation = validateAddress(address);

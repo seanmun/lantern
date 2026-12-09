@@ -79,6 +79,7 @@ function usePortfolioState() {
     isLoading: portfolio.isLoading,
     lastUpdated: portfolio.lastUpdated,
     refresh: portfolio.refresh,
+    refreshAt: portfolio.refreshAt,
     retry: portfolio.retry,
     results,
     assets,
