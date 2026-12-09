@@ -104,15 +104,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const blind = useBlind();
   const { wallets, assets, isLoading, lastUpdated, refresh, refreshAt, walletNames } = usePortfolioContext();
-  // Balances are re-read at most every five minutes; the clock ticks so the button comes back on its own
-  const [now, setNow] = useState(() => Date.now());
+  // Balances are re-read at most every five minutes. Pressing Refresh sooner starts a
+  // countdown on the button, which then shows the time left until it will work.
+  const [countdown, setCountdown] = useState<number | null>(null); // seconds left, while one is showing
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    if (countdown === null) return;
+    const timer = setInterval(() => {
+      const left = Math.ceil((refreshAt - Date.now()) / 1000);
+      setCountdown(left > 0 ? left : null);
+    }, 1000);
     return () => clearInterval(timer);
-  }, []);
-  const waitMinutes = Math.ceil((refreshAt - now) / 60_000);
-  const canRefresh = !isLoading && waitMinutes <= 0;
-  const refreshHint = isLoading ? 'Updating balances' : canRefresh ? 'Refresh balances' : `Balances update at most every 5 minutes. Next refresh in ${waitMinutes} min.`;
+  }, [countdown === null, refreshAt]); // eslint-disable-line react-hooks/exhaustive-deps -- restart only when a countdown starts or ends
+  const onRefresh = () => {
+    const left = Math.ceil((refreshAt - Date.now()) / 1000);
+    if (left > 0 && Number.isFinite(left)) setCountdown(left);
+    else refresh();
+  };
+  const clock = countdown === null ? null : `${String(Math.floor(countdown / 60)).padStart(2, '0')}:${String(countdown % 60).padStart(2, '0')}`;
+  const refreshHint = isLoading ? 'Updating balances' : clock ? `Balances update at most every 5 minutes. Next refresh in ${clock}.` : 'Refresh balances';
 
   // Close the "More" sheet on navigation
   useEffect(() => {
@@ -209,14 +218,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Icon name="download" className="h-4 w-4" /> CSV
               </button>
               <button
-                onClick={() => { setNow(Date.now()); refresh(); }}
-                disabled={!canRefresh}
+                onClick={onRefresh}
+                disabled={isLoading}
                 title={refreshHint}
                 aria-label={refreshHint}
                 className="flex h-10 items-center gap-1.5 rounded-full bg-soft px-3 font-semibold text-ink hover:bg-line disabled:opacity-50 sm:px-4"
               >
                 <Icon name="refresh" className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{canRefresh || isLoading ? 'Refresh' : `Refresh in ${waitMinutes}m`}</span>
+                {clock && !isLoading
+                  ? <span className="font-mono text-[15px] tabular-nums tracking-wider" role="timer">{clock}</span>
+                  : <span className="hidden sm:inline">Refresh</span>}
               </button>
               <BlindToggle />
             </div>
